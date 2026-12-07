@@ -3,6 +3,7 @@
 clear
 
 sudo cp * /tmp/
+sudo cp ../../Gdisk-Installer/gdisk.ascii /tmp/
 
 cd /tmp
 
@@ -96,8 +97,8 @@ done
 # ---------------------------------------------------------------
 #  Progress block (4 lines, redrawn in place per device):
 #    [1/4] sdb  no: 1 of 2
-#    [✔] /dev/sdb1  label: Gdisk-v3
-#    [✔] Boot files  2 iso 1 img 0 wim
+#    [] /dev/sdb1  label: Gdisk-v3
+#    [] Boot files  2 iso 1 img 0 wim
 #     50% [██████████░░░░░░░░░░]
 # ---------------------------------------------------------------
 BLOCK_H=4
@@ -114,8 +115,8 @@ bar_line() {
 block() {   # state idx dev label parent pos pcnt done detail
     local st="$1" idx="$2" dev="$3" label="$4" par="$5" pos="$6" pc="$7" dn="$8" detail="$9" mark col
     case "$st" in
-        run) mark='▶'; col=33 ;;
-        ok)  mark='✔'; col=32 ;;
+        run) mark=''; col=33 ;;
+        ok)  mark=''; col=32 ;;
         *)   mark='✘'; col=31 ;;
     esac
     printf '[%d/%d] %s  no: %d of %d\n' "$idx" "$TOTAL" "$par" "$pos" "$pc"
@@ -212,13 +213,13 @@ else
 fi
 echo
 
-echo  "  ~  SCRIPT WILL AUTO-EXIT IN: 15 SECONDS  ~  " > /tmp/grub4dos-list
+echo  "  ~  SCRIPT WILL AUTO-EXIT IN: 10 SECONDS  ~  " > /tmp/grub4dos-list
 
 cat /tmp/grub4dos-list | /tmp/borderize
 
 sudo rm -rf /tmp/lolcat /tmp/borderize /tmp/gen-menulst /tmp/gdisk.ascii /tmp/gdisk-path  /tmp/grub4dos*
 
-sleep 15
+sleep 10
 
 exit
 
