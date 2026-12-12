@@ -4,8 +4,8 @@
 # ║ Directory is scanned for these files: ║
 # ║ .iso .img .vtoy .wim .vhd .vhdx .ima  ║
 # ╚═══════════════════════════════════════╝
-# ║ After files have been added here then ║
-# ║ run: "boot\Gdisk-Scripts\grub4dos.sh" ║
-# ║ This will generate dynamic grub4dos   ║
-# ║ boot entries for the files in /Gdisk  ║
-# ╚═══════════════════════════════════════╝
+# ║ After files have been added here run: ╚═╗
+# ║ boot/Gdisk-Scripts/grub4dos-gen-menu.sh ║
+# ║ This will generate dynamic grub4dos  ╔══╝
+# ║ boot entries for the files in /Gdisk ║
+# ╚══════════════════════════════════════╝
