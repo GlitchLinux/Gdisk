@@ -34,7 +34,7 @@ Custom GRUB modules extracted from GrubFM have been patched to allow raw `.iso` 
   See "VHD / VHDX boot" below for the NTFS requirement.
 - **vDiskChain** - auto-scans all partitions for `.vtoy` disk images and chainloads them
 - **Live-system entries** - direct boot menus for Glitch Linux, Bonsai and other live distros
-- **Bundled loaders** - rEFInd, agFM (grubfm) and an iPXE network-boot framework under `EFI/`
+- **Bundled loaders** - rEFInd and an iPXE network-boot framework under `EFI/`, agFM (grubfm) under `boot/grub/agFM/`
 - **Flexible installers** - portable Linux GUI installer, Linux CLI installer, Windows
   installer and iPXE network install, with selectable disk layouts
   (FAT32, FAT32 + NTFS, FAT32 + exFAT)
@@ -294,7 +294,6 @@ Gdisk/
 │   └── Gdisk-Scripts/                  QEMU launchers, grub4dos generator, WIM converters, download helpers
 ├── EFI/
 │   ├── BOOT/BOOTX64.EFI                patched grubfm UEFI boot binary
-│   ├── grubfm/                         agFM loader (grubfmx64.efi)
 │   ├── refind/                         rEFInd boot manager
 │   └── iPXE/                           iPXE network-boot binary (Glitch-iPXE.efi)
 ├── Gdisk/                              drop folder for bootable files (.iso .img .vtoy .wim .vhd .vhdx .ima)
