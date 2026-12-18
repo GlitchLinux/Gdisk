@@ -229,12 +229,30 @@ The standalone `qemu-bios.sh` and `qemu-uefi.sh` scripts remain in `boot/Gdisk-S
 
 ## Building an ISO
 
-`boot/Gdisk-Mkiso/` contains scripts to build a bootable Gdisk `.iso` (including a
-hybrid BIOS + UEFI El Torito image recognised by Rufus):
+`boot/Gdisk-Mkiso/` builds bootable Gdisk images from the tree it lives in, on Linux
+and on Windows. No root and no loop mounts are needed, and the source tree is only read.
+
+| Builder | Output |
+|---|---|
+| `mkiso-auto-custom` | unattended `Gdisk-v3.2.iso`: BIOS + UEFI El Torito, isohybrid MBR/GPT (recognised by Rufus) |
+| `mkiso-custom` | same ISO type, asks for the source tree and output path |
+| `gdisk-mkiso` | fetches this repo and builds `Gdisk-v3.iso` |
+| `mkiso-hybrid` | MBR disk image, one FAT32 partition + G-bootmgr (dd to USB, or mount as `.vhd`) |
+
+Linux (needs `xorriso`, `mtools`, `dosfstools`):
 
 ```bash
-sudo bash boot/Gdisk-Mkiso/mkiso-auto-custom.sh
+bash boot/Gdisk-Mkiso/mkiso-auto-custom.sh
 ```
+
+Windows 10/11: double-click `boot\Gdisk-Mkiso\mkiso-auto-custom.cmd` (or another `.cmd`).
+The portable runtime (bash, xorriso, mtools, mkfs.vfat from MSYS2) ships as
+`boot/grub/mkiso-bin/bin.tar.xz` (9 MiB) and is unpacked once to
+`%LOCALAPPDATA%\Gdisk-Mkiso` with Windows' own `tar.exe`. `mkiso-shell.cmd` opens a
+bash prompt with the same toolchain for hand-made xorriso builds.
+
+The tree ships no `grub.cfg`: the builders add `boot/grub/gdisk.cfg` as
+`/boot/grub/grub.cfg` inside the images only.
 
 ## Layout
 
@@ -242,7 +260,7 @@ sudo bash boot/Gdisk-Mkiso/mkiso-auto-custom.sh
 Gdisk/
 ├── boot/
 │   ├── grub/                           GRUB2 core: modules, theme, images, and all menu logic
-│   │   ├── grub.cfg                    entry point - hands off to gdisk.cfg
+│   │   ├── (grub.cfg)                  not shipped - added from gdisk.cfg inside built images
 │   │   ├── gdisk.cfg                   main menu (v3.2)
 │   │   ├── gdisk-partitions.cfg        "Browse Partitions" partition list
 │   │   ├── gdisk-browse.cfg            directory browser
@@ -268,10 +286,11 @@ Gdisk/
 │   │   ├── i386-pc/                    BIOS modules + patched core-patched.img / boot.img
 │   │   ├── x86_64-efi/                 UEFI modules
 │   │   ├── ntloader/                   ntloader v3.0.7 + initrd.cpio (NT6+ VHD/VHDX/WIM)
+│   │   ├── mkiso-bin/                  Windows runtime for the ISO builders (bin.tar.xz)
 │   │   ├── agFM/  theme/  images/  fonts/  locale/  wimboot/  vdiskchain/   supporting assets
 │   │   └── efi.img  font.pf2  grubenv
 │   ├── Gdisk-Installer/                CLI, Windows and GUI installers (+ payload helpers)
-│   ├── Gdisk-Mkiso/                    ISO-build scripts (gdisk-mkiso.sh + custom variants)
+│   ├── Gdisk-Mkiso/                    ISO/image builders: Linux .sh + Windows .cmd launchers
 │   └── Gdisk-Scripts/                  QEMU launchers, grub4dos generator, WIM converters, download helpers
 ├── EFI/
 │   ├── BOOT/BOOTX64.EFI                patched grubfm UEFI boot binary

@@ -1,0 +1,8 @@
+# Gdisk-Mkiso interactive shell (mkiso-shell.cmd)
+PS1='\[\e[38;5;198m\]gdisk-mkiso\[\e[0m\] \[\e[0;36m\]\w\[\e[0m\] $ '
+alias ls='ls --color=auto' ll='ls -la --color=auto'
+echo
+echo -e "\e[0;36m Gdisk-Mkiso shell\e[0m - drives are /c /d /e ..."
+echo "   ./gdisk-mkiso.sh  ./mkiso-custom.sh  ./mkiso-auto-custom.sh  ./mkiso-hybrid.sh"
+echo "   tools: xorriso  mkfs.vfat  mcopy mdir mmd mformat  dd od base64"
+echo

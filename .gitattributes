@@ -1,0 +1,6 @@
+# Line endings fixed whatever core.autocrlf is set to (Git for Windows)
+# - GRUB configs and bash scripts must stay LF, cmd launchers CRLF
+*.sh      text eol=lf
+*.cfg     text eol=lf
+*.cmd     text eol=crlf
+*.tar.xz  binary

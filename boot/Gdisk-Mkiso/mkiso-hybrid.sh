@@ -1,11 +1,11 @@
 #!/bin/bash
 # ====================================================================
 #  mkiso-hybrid.sh  -  Gdisk v3.0 Hybrid FAT Image Compiler
+#                      (portable: Linux + Windows)
 # --------------------------------------------------------------------
-#  Builds a bootable .iso image of the Gdisk system this script is
-#  run from. Unlike the other builders there is NO ISO9660/Joliet
-#  filesystem: the image is a plain MBR disk with ONE FAT32 partition
-#  that holds the whole Gdisk tree.
+#  Builds a bootable .iso image of a Gdisk tree. Unlike the other
+#  builders there is NO ISO9660/Joliet filesystem: the image is a
+#  plain MBR disk with ONE FAT32 partition that holds the whole tree.
 #
 #  BIOS/CSM boot: G-bootmgr single binary (spliced into this script)
 #                 MBR  -> GRUB boot.img code (spliced, 512 B)
@@ -20,108 +20,72 @@
 #  copy to .vhd and Windows mounts it natively with a double click.
 #  NOTE: no El Torito - optical media (CD/DVD burning) is not supported.
 #
-#  Usage:
-#    sudo bash mkiso-hybrid.sh                      # -> ./Gdisk-v3-hybrid.iso
-#    sudo bash mkiso-hybrid.sh /path/to/output.iso  # custom output
-#    EXTRA_MB=256 sudo bash mkiso-hybrid.sh         # more free space on FAT
+#  Portable changes: MBR partition entry written directly (no sfdisk),
+#  gdisk.cfg -> grub.cfg is done inside the image (source untouched),
+#  no root needed, work dir next to the output.
 #
-#  Dependencies: dosfstools (mkfs.vfat), mtools (mcopy), util-linux (sfdisk)
+#  Usage:
+#    mkiso-hybrid.sh                          # tree these scripts live in
+#    mkiso-hybrid.sh out.iso [/path/to/src]
+#    EXTRA_MB=256 mkiso-hybrid.sh             # more free space on FAT
+#    mkiso-hybrid.cmd D:\ISO\hyb.iso E:\      # Windows
 #
 #  Source: https://github.com/GlitchLinux/Gdisk.git
 #  License: GPLv3
 # ====================================================================
 
 set -euo pipefail
-
-export PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH"
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+. "$(dirname "$SELF")/mkiso-common.sh"
 
 # -------------------- config --------------------
-SELF="$(readlink -f "${BASH_SOURCE[0]}")"
-GDISK_SRC="$(readlink -f "$(dirname "$SELF")/../..")"
-VOL_LABEL="Gdisk-v3"                 # FAT label, max 11 chars
-ISO_OUTPUT="${1:-./Gdisk-v3.2-hybrid.iso}"
+VOL_LABEL="${VOL_LABEL:-Gdisk-v3}"         # FAT label, max 11 chars
 VHD_FOOTER="${VHD_FOOTER:-1}"
-PART_START=2048                   # 1 MiB aligned, gap holds G-bootmgr core
-BUILD_DIR="/gdisk-mkiso-hybrid-$$"
-
-# -------------------- styling --------------------
-RED=$'\e[0;31m'; GRN=$'\e[0;32m'; YLW=$'\e[1;33m'
-CYN=$'\e[0;36m'; BOLD=$'\e[1m'; DIM=$'\e[2m'; NC=$'\e[0m'
-MAGENTA=$'\033[38;5;198m'
-
-HL="$MAGENTA"
-RULE_COLOR="$DIM$CYN"
-
-rule() {
-    local w; w="$(tput cols 2>/dev/null || echo 60)"
-    [ "$w" -gt 70 ] && w=70
-    printf "${RULE_COLOR}%*s${NC}\n" "$w" '' | tr ' ' '-'
-}
-
-msg()  { echo -e "${GRN}[+]${NC} $*"; }
-warn() { echo -e "${YLW}[!]${NC} $*"; }
-err()  { echo -e "${RED}[x]${NC} $*"; }
-info() { echo -e "${CYN}[i]${NC} $*"; }
-die()  { err "$*"; cleanup; exit 1; }
-
-cleanup() { rm -rf "$BUILD_DIR" 2>/dev/null || true; }
-trap cleanup EXIT
+EXTRA_MB="${EXTRA_MB:-0}"
+PART_START=2048                            # 1 MiB aligned, gap holds G-bootmgr core
 
 # extract a base64 payload block appended at the end of this script
 payload() { awk -v m="$1" '$0==m{f=1;next} /^__[A-Z0-9_]+__$/{f=0} f' "$SELF" | base64 -d; }
 
-# write little-endian integer ($2 bytes) at byte offset $3 of file $4
-put_le() {
-    local val=$1 n=$2 off=$3 file=$4 i hex=""
-    for ((i=0; i<n; i++)); do hex+=$(printf '\\x%02x' $(( (val >> (8*i)) & 0xff ))); done
-    printf "$hex" | dd of="$file" bs=1 seek="$off" conv=notrunc status=none
+# MBR CHS triple for an LBA (255 heads / 63 spt, clamped like fdisk)
+chs_bytes() {
+    local l=$1 c h s
+    c=$(( l / (255*63) ))
+    if [ "$c" -gt 1023 ]; then printf '\\xfe\\xff\\xff'; return; fi
+    h=$(( (l / 63) % 255 )); s=$(( l % 63 + 1 ))
+    printf '\\x%02x\\x%02x\\x%02x' "$h" $(( s | ((c >> 2) & 0xc0) )) $(( c & 0xff ))
 }
 
-# -------------------- banner --------------------
-clear 2>/dev/null || true
-echo
-echo "${CYN} ${BOLD}Gdisk v3.0${NC} ❖${NC}${CYN} ${BOLD}Hybrid FAT Image Compiler${NC} ${DIM}(G-bootmgr)${NC}"
-echo
-rule
-
-# -------------------- root --------------------
-[ "$(id -u)" -eq 0 ] || die "Run as root:  sudo $0"
-
-# -------------------- dependency check --------------------
-need() {
-    local t found
-    for t in "$@"; do
-        found=0
-        for p in "$t" "/sbin/$t" "/usr/sbin/$t" "/usr/local/sbin/$t"; do
-            command -v "$p" >/dev/null 2>&1 && { found=1; break; }
-        done
-        if [ "$found" -eq 0 ]; then
-            case "$t" in
-                mkfs.vfat)    die "missing: mkfs.vfat - install with: apt install dosfstools" ;;
-                mcopy|mmd)    die "missing: $t - install with: apt install mtools" ;;
-                sfdisk)       die "missing: sfdisk - install with: apt install fdisk" ;;
-                *)            die "missing required tool: $t" ;;
-            esac
-        fi
-    done
+# one primary partition, FAT32 LBA (0x0C), active  (replaces sfdisk)
+write_mbr_table() {
+    local f=$1 start=$2 size=$3
+    head -c 4 /dev/urandom | dd of="$f" bs=1 seek=440 conv=notrunc status=none   # disk id
+    printf '\x00\x00' | dd of="$f" bs=1 seek=444 conv=notrunc status=none
+    printf "\\x80$(chs_bytes "$start")\\x0c$(chs_bytes $((start + size - 1)))" \
+        | dd of="$f" bs=1 seek=446 conv=notrunc status=none
+    put_le "$start" 4 $((446 + 8))  "$f"
+    put_le "$size"  4 $((446 + 12)) "$f"
+    head -c 48 /dev/zero | dd of="$f" bs=1 seek=462 conv=notrunc status=none     # entries 2-4
+    printf '\x55\xaa' | dd of="$f" bs=1 seek=510 conv=notrunc status=none
 }
-need mkfs.vfat mcopy mmd mdir sfdisk base64 awk dd truncate
-cp -f "$GDISK_SRC/boot/grub/gdisk.cfg" "$GDISK_SRC/boot/grub/grub.cfg"
+
+banner "Gdisk v3.0" "Hybrid FAT Image Compiler ${DIM}(G-bootmgr)${NC}"
+need mkfs.vfat mcopy mmd mdir base64 awk dd truncate od
 
 # ====================================================================
-#  Step 1: Validate source (the Gdisk system this script lives in)
+#  Step 1: Source + output
 # ====================================================================
 echo
-msg "Source: ${HL}$GDISK_SRC${NC}"
-[ -f "$GDISK_SRC/boot/grub/grub.cfg" ]   || die "Source missing: boot/grub/grub.cfg"
+resolve_src "${2:-}" auto
+msg "Source: ${HL}$(showpath "$GDISK_SRC")${NC}"
 [ -f "$GDISK_SRC/EFI/BOOT/BOOTX64.EFI" ] || die "Source missing: EFI/BOOT/BOOTX64.EFI"
 [ -d "$GDISK_SRC/boot/grub/i386-pc" ]    || die "Source missing: boot/grub/i386-pc"
+pick_grubcfg gdisk
 
-case "$(readlink -f "$(dirname "$ISO_OUTPUT")")/" in
-    "$GDISK_SRC"/*) die "Output must be outside the source tree ($GDISK_SRC)" ;;
-esac
-
-mkdir -p "$BUILD_DIR"
+resolve_out "${1:-}" "Gdisk-v3.2-hybrid.iso" 0
+msg "Output: ${HL}$(showpath "$ISO_OUTPUT")${NC}"
+make_workdir
+BUILD_DIR="$WORK_DIR"
 
 # ====================================================================
 #  Step 2: Unpack spliced G-bootmgr + MBR boot code
@@ -143,9 +107,14 @@ msg "G-bootmgr: $(stat -c%s "$BUILD_DIR/G-bootmgr") bytes (core $CORE_SECT secto
 #  Step 3: Size the FAT32 partition
 # ====================================================================
 # every file rounded up to a 4 KiB cluster + 4 KiB per directory, +5%, + EXTRA_MB
-DATA_BYTES=$(cd "$GDISK_SRC" && find . -path ./.git -prune -o \( -type f -printf 'f %s\n' -o -type d -printf 'd 0\n' \) \
+# the portable Windows runtime is left out of the image when the kit lives in the tree
+KIT_BIN_REL=""
+[ -d "$GDISK_SRC/$RT_REL" ] && KIT_BIN_REL="$RT_REL"
+DATA_BYTES=$(cd "$GDISK_SRC" && find . -path ./.git -prune -o -path "./${KIT_BIN_REL:-.git}" -prune \
+             -o \( -type f -printf 'f %s\n' -o -type d -printf 'd 0\n' \) \
              | awk '{ if ($1=="f") s+=int(($2+4095)/4096)*4096; else s+=4096 } END { printf "%d", s }')
-PART_MB=$(( DATA_BYTES * 105 / 100 / 1048576 + 1 ))
+DATA_BYTES=$(( DATA_BYTES + $(stat -c%s "$GRUB_CFG_SRC") + $(stat -c%s "$BUILD_DIR/G-bootmgr") ))
+PART_MB=$(( DATA_BYTES * 105 / 100 / 1048576 + 1 + EXTRA_MB ))
 [ "$PART_MB" -lt 64 ] && PART_MB=64           # FAT32 needs >= 65525 clusters
 PART_SECT=$(( PART_MB * 2048 ))
 TOTAL_SECT=$(( PART_START + PART_SECT ))
@@ -160,17 +129,37 @@ mkfs.vfat -F 32 -n "$VOL_LABEL" -h "$PART_START" "$PART_IMG" >/dev/null \
     || die "mkfs.vfat failed"
 
 msg "Copying Gdisk tree onto FAT32..."
-export MTOOLS_SKIP_CHECK=1
-shopt -s nullglob dotglob
-TOP=()
-for e in "$GDISK_SRC"/*; do
-    case "$(basename "$e")" in .git|.gitignore|.gitattributes) continue ;; esac
-    TOP+=("$e")
-done
-shopt -u nullglob dotglob
-mcopy -s -Q -m -i "$PART_IMG" "${TOP[@]}" ::/ || die "mcopy failed"
-mcopy -o -Q -i "$PART_IMG" "$BUILD_DIR/G-bootmgr" ::/G-bootmgr || die "mcopy G-bootmgr failed"
-msg "FAT32 populated"
+PI="$(nativepath "$PART_IMG")"
+
+# fat_copy <src dir> <image dir> <excluded path relative to src, or "">
+#   mcopy -s every entry, but walk down into the branch holding the
+#   excluded path so it is never copied (kit bin\ when the kit is in the tree)
+fat_copy() {
+    local src=$1 dst=$2 ex=$3 head rest e b items=()
+    head="${ex%%/*}"; rest=""; [[ "$ex" == */* ]] && rest="${ex#*/}"
+    shopt -s nullglob dotglob
+    for e in "$src"/*; do
+        b="$(basename "$e")"
+        if [ "$dst" = "::" ]; then
+            case "$b" in .git|.gitignore|.gitattributes) continue ;; esac
+        fi
+        if [ -n "$ex" ] && [ "$b" = "$head" ]; then
+            [ -z "$rest" ] && continue
+            mt mmd -i "$PI" "$dst/$b" || die "mmd $dst/$b failed"
+            fat_copy "$e" "$dst/$b" "$rest"
+            continue
+        fi
+        items+=("$(nativepath "$e")")
+    done
+    shopt -u nullglob dotglob
+    if [ "${#items[@]}" -gt 0 ]; then
+        mt mcopy -s -Q -m -i "$PI" "${items[@]}" "$dst/" || die "mcopy failed"
+    fi
+}
+fat_copy "$GDISK_SRC" "::" "$KIT_BIN_REL"
+mt mcopy -o -Q -i "$PI" "$(nativepath "$GRUB_CFG_SRC")" ::/boot/grub/grub.cfg || die "mcopy grub.cfg failed"
+mt mcopy -o -Q -i "$PI" "$(nativepath "$BUILD_DIR/G-bootmgr")" ::/G-bootmgr || die "mcopy G-bootmgr failed"
+msg "FAT32 populated (gdisk.cfg -> /boot/grub/grub.cfg)"
 
 # ====================================================================
 #  Step 5: Assemble disk image: MBR + G-bootmgr core in gap + FAT32
@@ -181,9 +170,7 @@ truncate -s $(( PART_START * 512 )) "$OUT_TMP"
 cat "$PART_IMG" >> "$OUT_TMP"
 rm -f "$PART_IMG"
 
-# single primary partition, FAT32 LBA (0x0C), active -> Windows + UEFI + BIOS friendly
-printf 'label: dos\nunit: sectors\nstart=%d, size=%d, type=c, bootable\n' "$PART_START" "$PART_SECT" \
-    | sfdisk -q --wipe never --no-reread --no-tell-kernel "$OUT_TMP" >/dev/null 2>&1 || die "sfdisk failed"
+write_mbr_table "$OUT_TMP" "$PART_START" "$PART_SECT"
 
 # MBR boot code (GRUB boot.img, bytes 0-439). Partition table untouched.
 dd if="$BUILD_DIR/boot.img" of="$OUT_TMP" bs=440 count=1 conv=notrunc status=none
@@ -229,9 +216,7 @@ if [ "$VHD_FOOTER" = "1" ]; then
     msg "Fixed-VHD footer appended (copy/rename to .vhd to mount in Windows)"
 fi
 
-rm -f "$GDISK_SRC/boot/grub/grub.cfg"
-
-mv -f "$OUT_TMP" "$ISO_OUTPUT" || die "could not write $ISO_OUTPUT"
+mv -f "$OUT_TMP" "$ISO_OUTPUT" || die "could not write $(showpath "$ISO_OUTPUT")"
 
 # ====================================================================
 #  Step 7: Result
@@ -240,9 +225,9 @@ echo
 rule
 msg "${BOLD}Hybrid FAT image build complete!${NC}"
 rule
-info "File   : ${HL}$(realpath "$ISO_OUTPUT")${NC}"
+info "File   : ${HL}$(showpath "$ISO_OUTPUT")${NC}"
 info "Size   : ${HL}$(du -h "$ISO_OUTPUT" | cut -f1)${NC}  (FAT32 partition ${PART_MB} MiB, label $VOL_LABEL)"
-info "Source : ${HL}$GDISK_SRC${NC}"
+info "Source : ${HL}$(showpath "$GDISK_SRC")${NC}"
 echo
 info "Boot methods:"
 info "  BIOS : MBR -> G-bootmgr (GRUB2 core in MBR gap) -> /boot/grub/grub.cfg"
@@ -251,7 +236,7 @@ echo
 info "Write to USB/SD/disk (creates ONE readable FAT32 partition):"
 info "  Linux  : ${DIM}sudo dd if=$ISO_OUTPUT of=/dev/sdX bs=4M conv=fsync status=progress${NC}"
 info "  Windows: ${DIM}Rufus in DD mode / Etcher / Win32DiskImager${NC}"
-info "Inspect  : ${DIM}mdir -i $ISO_OUTPUT@@1M ::/${NC}"
+info "Mount    : ${DIM}copy to .vhd and double-click (Windows)${NC}"
 echo
 exit 0
 
