@@ -1,202 +1,195 @@
-videotest: font video gfxmenu
-setkey: extcmd
+videotest: font gfxmenu video
 odc: archelp
 loopback: extcmd
 macho:
-ini: lua extcmd
 gcry_des: crypto
-memrw: lua extcmd relocator
+memrw: extcmd
 terminfo: extcmd
 f2fs: fshelp
 part_gpt:
-conv: lua extcmd
+gcry_sm3: crypto gcry_hwfeatures gcry_sha512
 romfs: fshelp
-read: normal
-aout:
+read: extcmd
+gcry_sm4: crypto gcry_hwfeatures
 gcry_arcfour: crypto
+aout:
 vga_text:
 tftp: net
-newc: extcmd archelp
+newc: archelp
 minix2_be:
 afsplitter: crypto
 elf:
 videotest_checksum: font functional_test video_fb
-password_pbkdf2: crypto gcry_sha512 pbkdf2 normal
+password_pbkdf2: crypto gcry_sha512 normal pbkdf2
 gcry_seed: crypto
 pcidump: extcmd pci
-bsd: elf serial crypto gcry_md5 extcmd vbe video boot aout cpuid relocator mmap
-version:
+bsd: aout boot cpuid crypto elf extcmd gcry_md5 mmap relocator serial vbe video
 sfs: fshelp
 reiserfs: fshelp
 part_sunpc:
 zstd:
-gfxmenu: video_colors trig bitmap_scale gfxterm font normal video bitmap
+gfxmenu: bitmap bitmap_scale font gfxterm normal trig video video_colors
 backtrace:
 jfs:
 help: extcmd normal
 configfile: normal
 cbls: cbtable
-map: uuid extcmd normal boot relocator mmap acpi
-gfxterm_menu: font functional_test procfs normal video_fb
+map: boot extcmd mmap relocator
 gcry_idea: crypto
 tr: extcmd
 shift_test: functional_test
-ohci: cs5536 usb boot pci
+crypto_cipher_mode_test: crypto functional_test
+ohci: boot cs5536 pci usb
 afs: fshelp
 spkmodem: terminfo
-search_part_label: gpt
-usb_keyboard: usb keylayouts
+usb_keyboard: keylayouts usb
 xzio: crypto
 syslinuxcfg: extcmd normal
 search_fs_file:
+gcry_gost28147: crypto mpi
 wrmsr:
 vga: video video_fb
 usbms: scsi usb
 test_blockarg: extcmd normal
-increment:
 true:
 affs: fshelp
 iso9660: fshelp
-gptprio: gpt extcmd
 exfat: fshelp
-smbios: extcmd procfs acpi
+smbios: acpi extcmd
 setjmp_test: functional_test setjmp
 gfxterm: font video
 disk:
 xfs: fshelp
 testspeed: extcmd normal
-lynxfs: fshelp
 cpio_be: archelp
 functional_test: btrfs extcmd video video_fb
-pxechain: pxe video boot relocator
-gptrepair: gpt
+pxechain: boot pxe relocator video
 bswap_test: functional_test
 sleep: extcmd normal
 memdisk:
-gcry_rijndael: crypto
+gcry_rijndael: crypto gcry_hwfeatures
 mdraid09_be: diskfilter
 gettext:
-gcry_sha1: crypto
+gcry_sha1: crypto gcry_hwfeatures gcry_sha512
 hfspluscomp: gzio hfsplus
 cmp: extcmd
-random: hexdump acpi
+random: acpi hexdump
 offsetio:
-file: macho elf extcmd offsetio
+file: elf extcmd macho offsetio
 usbserial_usbdebug: serial usb usbserial_common
 video_colors:
 morse:
+argon2_test: argon2 functional_test
 hashsum: crypto extcmd normal
 usb: pci
-halt: extcmd pci acpi
-gdb: serial backtrace
-stat: extcmd normal mmap
-gfxterm_background: video_colors bitmap_scale gfxterm extcmd video bitmap
+halt: acpi extcmd
+gdb: backtrace serial
+rsa_sexp_test: functional_test gcry_rsa pubkey
+gfxterm_background: bitmap bitmap_scale extcmd gfxterm video video_colors
 search_fs_uuid:
-gcry_dsa: pgp mpi
+gcry_dsa: crypto mpi pubkey
 keystatus: extcmd
-linux: normal vbe video boot relocator mmap
-geli: cryptodisk crypto gcry_sha512 pbkdf2 gcry_sha256
-cmdline_cat_test: font functional_test procfs normal video_fb
+dsa_sexp_test: functional_test gcry_dsa pubkey
+linux: boot mmap normal relocator vbe video
+geli: crypto cryptodisk gcry_sha256 gcry_sha512 pbkdf2
 rdmsr: extcmd
 part_sun:
 cbtable:
-plan9: extcmd video boot relocator
-sendkey: extcmd boot
-pbkdf2_test: functional_test pbkdf2 gcry_sha1
-video_bochs: video pci video_fb
+argon2: gcry_kdf
+plan9: boot extcmd relocator video
+sendkey: boot extcmd
+pbkdf2_test: functional_test gcry_sha1 gcry_sha256 gcry_sha512 pbkdf2
+video_bochs: pci video video_fb
 bufio:
 usbserial_ftdi: serial usb usbserial_common
 legacy_password_test: functional_test legacycfg
-lua: setjmp extcmd datetime normal mmap
 cpuid: extcmd
-blscfg: extcmd normal
 hdparm: extcmd hexdump
 bfs: fshelp
-vboot: extcmd video boot relocator
 gcry_blowfish: crypto
 test:
 nilfs2: fshelp
-search_disk_uuid: gpt
-gcry_rsa: pgp mpi
-cryptodisk: crypto extcmd procfs
+gcry_rsa: crypto mpi pubkey
+cryptodisk: crypto extcmd key_protector procfs
 nativedisk:
 minicmd:
 signature_test: functional_test procfs
+key_protector:
 ata: scsi
-ntboot: map extcmd wimboot
-uuid: extcmd
 udf: fshelp
+ntboot: extcmd map wimboot
 gzio: gcry_crc
+gcry_aria: crypto gcry_hwfeatures
 xnu_uuid: gcry_md5
-uhci: usb pci
+uhci: pci usb
 pata: ata pci
 mul_test: functional_test
 adler32: crypto
 terminal:
 div:
-ehci: cs5536 usb boot pci
+gcry_stribog: crypto gcry_sha512
+ehci: boot cs5536 pci usb
 crypto:
 part_bsd: part_msdos
-luks2: cryptodisk crypto json afsplitter pbkdf2
+luks2: afsplitter argon2 crypto cryptodisk json pbkdf2
 cs5536: pci
 biosdisk:
 lsapm:
-gcry_sha512: crypto
+gcry_sha512: crypto gcry_hwfeatures
+gcry_keccak: crypto gcry_hwfeatures
 password: crypto normal
-efiemu: gcry_crc crypto smbios cpuid acpi
+efiemu: acpi cpuid crypto gcry_crc smbios
 fshelp:
-sleep_test: functional_test datetime
+sleep_test: datetime functional_test
 iorw: extcmd
-tetris: extcmd
+xnu: bitmap bitmap_scale boot efiemu extcmd macho mmap random relocator video
 mmap: boot
 exfctest: functional_test
 zfsinfo: zfs
-ldm: part_gpt diskfilter part_msdos
+ldm: diskfilter part_gpt part_msdos
 cmostest:
 eval: normal
+gcry_gostr3411_94: crypto gcry_gost28147 gcry_sha512
 part_dvh:
 ext2: fshelp
-blocklist: extcmd
-nes: extcmd video
-net: priority_queue bufio datetime boot
+blocklist:
+net: boot bufio datetime priority_queue
+drivemap: boot extcmd mmap
 part_acorn:
-videoinfo: lua bitmap_scale font extcmd bitmap video gfxmenu
-btrfs: zstd lzopio extcmd raid6rec gzio
+videoinfo: video
+btrfs: gzio lzopio raid6rec zstd
 lsmmap:
 strtoull_test: functional_test
+erofs: fshelp
 bitmap:
 vbe: video video_fb
 ntfs: fshelp
-multiboot: net linux vbe video boot relocator mmap lsapm
-wimboot: lua map extcmd normal procfs xzio
-gcry_crc: crypto
-png: bufio bitmap
+multiboot: boot elf linux lsapm mmap net relocator vbe video
+wimboot: extcmd map normal procfs xzio
+gcry_crc: crypto gcry_hwfeatures
+png: bitmap bufio
 json:
-jpeg: bufio bitmap
-dd: lua disk extcmd normal
+jpeg: bitmap bufio
 macbless: disk
-div_test: functional_test div
+div_test: div functional_test
 regexp: extcmd normal
 parttool: normal
 usbserial_pl2303: serial usb usbserial_common
 cpio: archelp
-gcry_rmd160: crypto
+gcry_rmd160: crypto gcry_sha512
 fat: fshelp
-fb:
 ufs1_be:
-truecrypt: video boot relocator mmap gzio
-getkey: lua extcmd read
+truecrypt: boot gzio mmap relocator video
+gcry_salsa20: crypto
 archelp:
-nttools:
-grubfm: conv sortlib font extcmd normal video gfxmenu ini
-ntldr: chain video boot relocator
+asn1_test: asn1 functional_test
+ntldr: boot chain relocator video
 http: net
-zfs: gzio
-search_part_uuid: gpt
+zfs: gzio zstd
 raid6rec: diskfilter
 minix2:
 mda_text:
-fixed_vdi:
+lsacpi: acpi extcmd
 datehook: datetime
 loadenv: disk extcmd
 bitmap_scale: bitmap
@@ -212,40 +205,36 @@ kernel:
 vhd:
 usbtest: usb
 relocator: mmap
-acpi: extcmd procfs mmap
-tga: bufio bitmap
-reboot: halt extcmd
-geometry: extcmd
-serial: extcmd terminfo
-zfscrypt: crypto pbkdf2 zfs extcmd gcry_sha1 gcry_rijndael
+acpi: extcmd mmap
+tga: bitmap bufio
+reboot: relocator
+serial: acpi extcmd pci terminfo
+zfscrypt: crypto extcmd gcry_rijndael gcry_sha1 pbkdf2 zfs
 dm_nv: diskfilter
 cmp_test: functional_test
-luks: cryptodisk crypto afsplitter pbkdf2
-gpt: gcry_crc crypto disk
+luks: afsplitter crypto cryptodisk pbkdf2
+asn1:
 font: bufio video
 raid5rec: diskfilter
 crc64: crypto
 datetime:
 ctz_test: functional_test
 video:
-crc: btrfs
-sortlib:
 pci:
-cbmemc: normal cbtable terminfo
-ps2mouse: keylayouts boot
+cbmemc: cbtable normal terminfo
+zstdio: zstd
+gcry_hwfeatures: crypto
 cmosdump:
 hfsplus: fshelp
 gcry_cast5: crypto
-commandline: normal
-alias:
 extcmd:
-squash4: fshelp lzopio xzio gzio
+squash4: fshelp gzio lzopio xzio
 part_plan:
 minix_be:
-gcry_whirlpool: crypto
-pxe: net boot
-gcry_tiger: crypto
-search: search_fs_uuid search_fs_file search_part_uuid extcmd search_disk_uuid search_part_label search_label
+gcry_whirlpool: crypto gcry_sha512
+pxe: boot net
+gcry_tiger: crypto gcry_sha512
+search: extcmd search_fs_file search_fs_uuid search_label
 lspci: extcmd pci
 cbtime: cbtable
 video_fb:
@@ -253,59 +242,58 @@ minix3_be:
 trig:
 msdospart: disk parttool
 priority_queue:
-gcry_twofish: crypto
+gcry_twofish: crypto gcry_hwfeatures
+plainmount: crypto cryptodisk extcmd
 part_dfly:
-expr: extcmd div
+gcry_blake2: crypto gcry_hwfeatures
 xnu_uuid_test: functional_test
 diskfilter:
 testload:
 part_apple:
 hexdump: extcmd
-date: extcmd datetime
+date: datetime
 pbkdf2: crypto
-gcry_sha256: crypto
-qnx4: fshelp
-ls: extcmd datetime normal
+gcry_sha256: crypto gcry_hwfeatures gcry_sha512
+ls: datetime extcmd normal
 usbserial_common: serial usb
-fatfs: lua disk datetime
 ntfscomp: ntfs
 lzopio: crypto
-qnx6: fshelp
-video_cirrus: video pci video_fb
+video_cirrus: pci video video_fb
+hello: extcmd
 scsi:
-partnew: disk extcmd
-linux16: linux video boot relocator mmap
+linux16: boot linux mmap relocator video
 cat: extcmd
 ahci: ata boot pci
-pgp: crypto extcmd mpi gcry_sha1
-normal: net terminal crypto bufio datetime extcmd boot gettext
+pgp: crypto extcmd gcry_sha1 mpi pubkey
+normal: boot bufio crypto datetime extcmd gettext net terminal
 ufs1:
 mdraid09: diskfilter
 lvm: diskfilter
 cbfs: archelp
-chain: video boot relocator
+gcry_kdf: crypto gcry_blake2
+chain: boot relocator video
 ufs2:
 time:
 setpci: extcmd pci
 gptsync: disk
-freedos: chain video boot relocator
-xhci: usb pci
+freedos: boot chain relocator video
 search_label:
 setjmp:
-multiboot2: net linux vbe smbios video boot relocator mmap lsapm acpi
+multiboot2: acpi boot elf linux lsapm mmap net relocator vbe video
 gcry_rfc2268: crypto
+blsuki: extcmd normal
 mdraid1x: diskfilter
-mpi: crypto
-legacycfg: linux password crypto gcry_md5 normal
+mpi: crypto gcry_keccak
+legacycfg: crypto gcry_md5 linux normal password
 play:
 part_amiga:
 minix:
-echo: extcmd normal
+echo: extcmd
 gcry_serpent: crypto
-gcry_md4: crypto
-gcry_md5: crypto
+gcry_md4: crypto gcry_sha512
+gcry_md5: crypto gcry_sha512
+pubkey: crypto mpi
 part_msdos:
-gcry_camellia: crypto
-at_keyboard: keylayouts boot
-bmp: bufio bitmap
+gcry_camellia: crypto gcry_hwfeatures
+at_keyboard: boot keylayouts
 all_video: vbe vga video_bochs video_cirrus

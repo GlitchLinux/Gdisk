@@ -5,16 +5,15 @@ btrfs
 cbfs
 cpio
 cpio_be
+erofs
 exfat
 ext2
 f2fs
 fat
-fb
 hfs
 hfsplus
 iso9660
 jfs
-lynxfs
 minix
 minix2
 minix2_be
@@ -26,8 +25,6 @@ nilfs2
 ntfs
 odc
 procfs
-qnx4
-qnx6
 reiserfs
 romfs
 sfs

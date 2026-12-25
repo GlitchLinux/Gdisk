@@ -1,0 +1,72 @@
+AutoGen definitions Makefile.tpl;
+
+module = {
+  name = map;
+  efi = contrib/gdisk/map/efi/map.c;
+  common = contrib/gdisk/map/lib/guid.c;
+  common = contrib/gdisk/map/lib/misc.c;
+  common = contrib/gdisk/map/lib/vfat.c;
+  common = contrib/gdisk/map/lib/vfat_grub.c;
+  common = contrib/gdisk/map/lib/ventoy.c;
+  common = contrib/gdisk/map/lib/iso.c;
+  efi = contrib/gdisk/map/lib/g4d.c;
+  efi = contrib/gdisk/map/efi/blockio.c;
+  efi = contrib/gdisk/map/efi/vdisk.c;
+  efi = contrib/gdisk/map/efi/vpart.c;
+  efi = contrib/gdisk/map/efi/handle.c;
+
+  i386_pc = contrib/gdisk/map/pc/map.c;
+  i386_pc = contrib/gdisk/map/pc/drivemap_int13h.S;
+
+  enable = efi;
+  enable = i386_pc;
+  common = contrib/gdisk/gdisk-compat.c;
+  cflags = '-Wno-strict-aliasing -fshort-wchar -Wno-vla';
+  cppflags = '-I$(srcdir)/contrib/gdisk/map/include -I$(srcdir)/contrib/gdisk/include -include $(srcdir)/contrib/gdisk/include/gdisk-compat.h';
+};
+
+module = {
+  name = wimboot;
+  common = contrib/gdisk/map/wimboot/init.c;
+  efi = contrib/gdisk/map/wimboot/efi/boot.c;
+  efi = contrib/gdisk/map/wimboot/efi/install.c;
+  i386_pc = contrib/gdisk/map/wimboot/pc/boot.c;
+  i386_pc = contrib/gdisk/map/wimboot/pc/install.c;
+  common = contrib/gdisk/map/lib/reg.c;
+  common = contrib/gdisk/map/lib/bcd.c;
+  common = contrib/gdisk/map/lib/xz.c;
+  common = contrib/gdisk/map/lib/sdi.c;
+  common = contrib/gdisk/map/lib/sha1.c;
+  common = contrib/gdisk/map/lib/huffman.c;
+  common = contrib/gdisk/map/lib/lzx.c;
+  common = contrib/gdisk/map/lib/xpress.c;
+  common = contrib/gdisk/map/lib/wim.c;
+  common = contrib/gdisk/map/lib/wimfile.c;
+  common = contrib/gdisk/map/lib/wimpatch.c;
+  common = contrib/gdisk/map/lib/wimtools.c;
+  common = contrib/gdisk/map/wimboot/wimboot.c;
+
+  enable = efi;
+  enable = i386_pc;
+  cflags = '-Wno-strict-aliasing -fshort-wchar -Wno-vla';
+  cppflags = '-I$(srcdir)/contrib/gdisk/map/include -I$(srcdir)/contrib/gdisk/include -include $(srcdir)/contrib/gdisk/include/gdisk-compat.h';
+};
+
+module = {
+  name = ntboot;
+  common = contrib/gdisk/map/ntboot/ntboot.c;
+
+  enable = i386_efi;
+  enable = x86_64_efi;
+  enable = i386_pc;
+  cflags = '-Wno-strict-aliasing -fshort-wchar -Wno-vla';
+  cppflags = '-I$(srcdir)/contrib/gdisk/map/include -I$(srcdir)/contrib/gdisk/include -include $(srcdir)/contrib/gdisk/include/gdisk-compat.h';
+};
+
+module = {
+  name = vhd;
+  common = contrib/gdisk/io/vhdio.c;
+  cflags = '-Wno-cast-align';
+  cppflags = '-I$(srcdir)/contrib/gdisk/map/include -I$(srcdir)/contrib/gdisk/include -include $(srcdir)/contrib/gdisk/include/gdisk-compat.h';
+};
+

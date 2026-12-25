@@ -912,6 +912,30 @@ install_uefi_boot() {
     sync
 }
 
+# Hybrid layouts boot UEFI from a separate small FAT partition, while the
+# modules live on the NTFS/exFAT data partition. Core and modules must come
+# from the same GRUB build, so refresh that partition's BOOTX64.EFI too.
+# Only a Gdisk BOOTX64.EFI (has our embedded config path) is ever replaced.
+refresh_hybrid_esp() {
+    local disk="$1" part="$2" p m f
+    m="$(mktemp -d /tmp/gdisk-v3-esp-XXXXXX)"
+    for p in $(lsblk -lnpo NAME,TYPE "$disk" | awk '$2=="part"{print $1}'); do
+        [ "$p" = "$part" ] && continue
+        [ "$(blkid -o value -s TYPE "$p" 2>/dev/null)" = "vfat" ] || continue
+        mount "$p" "$m" 2>/dev/null || continue
+        f="$m/EFI/BOOT/BOOTX64.EFI"
+        if [ -f "$f" ] && grep -aq '/boot/grub/gdisk.cfg' "$f" && ! cmp -s "$PATCH_EFIBIN" "$f"; then
+            if cp -f "$PATCH_EFIBIN" "$f"; then
+                msg "Refreshed ${HL}BOOTX64.EFI${NC} on EFI partition ${HL}$p${NC}"
+            else
+                warn "could not update BOOTX64.EFI on $p - UEFI boot may fail, run Repair"
+            fi
+        fi
+        sync; umount "$m"
+    done
+    rmdir "$m" 2>/dev/null || true
+}
+
 # ====================================================================
 #  OPERATIONS
 # ====================================================================
@@ -1059,6 +1083,7 @@ op_update() {
     [ "$fstype" = "" ] && format_fat "$part"
     deploy_files "$part"
     install_uefi_boot
+    refresh_hybrid_esp "$PARENT" "$part"
     install_bios_boot "$PARENT" "$part"
     finalize "$PARENT" "$part"
 }
@@ -1097,8 +1122,8 @@ op_repair() {
 
     case "$r" in
         1) install_bios_boot "$PARENT" "$part" ;;
-        2) install_uefi_boot ;;
-        3) install_uefi_boot; install_bios_boot "$PARENT" "$part" ;;
+        2) install_uefi_boot; refresh_hybrid_esp "$PARENT" "$part" ;;
+        3) install_uefi_boot; refresh_hybrid_esp "$PARENT" "$part"; install_bios_boot "$PARENT" "$part" ;;
         *) die "invalid choice" ;;
     esac
     finalize "$PARENT" "$part"

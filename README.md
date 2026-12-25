@@ -9,9 +9,10 @@ same path as Ventoy, GrubFM and Easy2Boot, but designed to be transparent, hacka
 and centred around GRUB2. There are no opaque binaries: every menu, scan and boot
 handler is a readable `.cfg` you can inspect and modify.
 
-Custom GRUB modules extracted from GrubFM have been patched to allow raw `.iso` and
-`.img` loopback booting in **UEFI** mode, and the boot chain installs a patched a1ive
-`core.img` for hybrid **BIOS + UEFI** support from a single device.
+Gdisk runs on **unmodified upstream GNU GRUB** (see `boot/grub/GRUB-VERSION`), the same
+version in BIOS and UEFI. Four add-on modules ported from a1ive's GRUB (`map`, `wimboot`,
+`ntboot`, `vhd`) provide raw `.iso` / `.img` booting in UEFI mode and Windows WIM / VHD
+booting. See "Updating GRUB" below.
 
 > **Latest release: [v3.2](https://github.com/GlitchLinux/Gdisk/releases/tag/Gdisk-v3.2)** - the whole utility has been updated and optimized, and a new portable **Linux & windows installers** is available.
 
@@ -227,6 +228,24 @@ The standalone `qemu-bios.sh` and `qemu-uefi.sh` scripts remain in `boot/Gdisk-S
 
 ---
 
+## Updating GRUB
+
+`boot/Gdisk-Grub/` rebuilds Gdisk's GRUB from https://git.savannah.gnu.org/git/grub.git.
+No upstream file is patched: the add-on modules in `contrib/gdisk/` are compiled in through
+GRUB's own `GRUB_CONTRIB` hook.
+
+```bash
+boot/Gdisk-Grub/build-grub.sh --check      # newest stable release
+WORK=/tmp/grub-build boot/Gdisk-Grub/build-grub.sh          # build it (or pass a tag/branch)
+boot/Gdisk-Grub/apply-to-tree.sh /tmp/grub-build/out .      # put it into this tree
+```
+
+`apply-to-tree.sh` updates the BIOS core, modules, `BOOTX64.EFI`, `efi.img` and the prebuilt
+EFI partition used by the installer. Boot-test the result in BIOS and UEFI before releasing.
+Build dependencies are listed at the top of `build-grub.sh` (Debian 13).
+
+---
+
 ## Building an ISO
 
 `boot/Gdisk-Mkiso/` builds bootable Gdisk images from the tree it lives in, on Linux
@@ -290,10 +309,11 @@ Gdisk/
 │   │   ├── agFM/  theme/  images/  fonts/  locale/  wimboot/  vdiskchain/   supporting assets
 │   │   └── efi.img  font.pf2  grubenv
 │   ├── Gdisk-Installer/                CLI, Windows and GUI installers (+ payload helpers)
+│   ├── Gdisk-Grub/                     builds GRUB from upstream source + add-on modules
 │   ├── Gdisk-Mkiso/                    ISO/image builders: Linux .sh + Windows .cmd launchers
 │   └── Gdisk-Scripts/                  QEMU launchers, grub4dos generator, WIM converters, download helpers
 ├── EFI/
-│   ├── BOOT/BOOTX64.EFI                patched grubfm UEFI boot binary
+│   ├── BOOT/BOOTX64.EFI                UEFI boot binary (upstream GRUB + Gdisk modules)
 │   ├── refind/                         rEFInd boot manager
 │   └── iPXE/                           iPXE network-boot binary (Glitch-iPXE.efi)
 ├── Gdisk/                              drop folder for bootable files (.iso .img .vtoy .wim .vhd .vhdx .ima)
