@@ -256,6 +256,7 @@ and on Windows. No root and no loop mounts are needed, and the source tree is on
 | `mkiso-auto-custom` | unattended `Gdisk-v3.2.iso`: BIOS + UEFI El Torito, isohybrid MBR/GPT (recognised by Rufus) |
 | `mkiso-custom` | same ISO type, asks for the source tree and output path |
 | `gdisk-mkiso` | fetches this repo and builds `Gdisk-v3.iso` |
+| `mkiso-gbooter` | ISO for USB sticks: BIOS boot via G-bootmgr / syslinux, for Rufus ISO mode and persistence |
 | `mkiso-hybrid` | MBR disk image, one FAT32 partition + G-bootmgr (dd to USB, or mount as `.vhd`) |
 
 Linux (needs `xorriso`, `mtools`, `dosfstools`):

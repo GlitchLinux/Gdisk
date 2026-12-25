@@ -21,3 +21,6 @@ cp "$B/x86_64-efi/grub-core/kernel.img" "$O/boot/grub/x86_64-efi/"
 mk i386-pc i386-pc "$O/boot/grub/i386-pc/core-patched.img"
 cp "$O/boot/grub/i386-pc/core-patched.img" "$O/boot/grub/i386-pc/core.img"
 mk x86_64-efi x86_64-efi "$O/EFI/BOOT/BOOTX64.EFI"
+# G-bootmgr: complete standalone BIOS GRUB (CD loader + core), starts /boot/grub/grub.cfg
+sed -i 's#gdisk\.cfg#grub.cfg#g' "$B/early.cfg"
+mk i386-pc i386-pc-eltorito "$O/boot/grub/i386-pc/G-bootmgr"
