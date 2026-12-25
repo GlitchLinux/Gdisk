@@ -6,8 +6,9 @@
 #    build-grub.sh --check    print newest stable tag and exit
 #    build-grub.sh REF        a given tag, branch or commit (e.g. master)
 #
-#  Upstream GRUB is used UNMODIFIED. Gdisk's map/wimboot/ntboot/vhd
-#  modules are added through GRUB's own GRUB_CONTRIB hook.
+#  Upstream GRUB plus the bug fixes in patches/ (each one explains why it
+#  is needed). Gdisk's map/wimboot/ntboot/vhd modules are not patches: they
+#  are added through GRUB's own GRUB_CONTRIB hook.
 #  Output: $WORK/out/{boot/grub/{i386-pc,x86_64-efi},EFI/BOOT/BOOTX64.EFI}
 #
 #  Debian deps: git gcc gcc-multilib make autoconf automake autopoint
@@ -29,6 +30,17 @@ mkdir -p "$WORK"; cd "$WORK"; rm -rf grub build out
 git clone -q "$URL" grub 2>/dev/null; git -C grub checkout -q "$REF"
 SHA=$(git -C grub rev-parse HEAD)
 
+for p in "$H"/patches/*.patch; do
+  [ -f "$p" ] || continue
+  if git -C grub apply --check "$p" 2>/dev/null; then
+    git -C grub apply "$p"; echo "==> patch $(basename "$p")"
+  elif git -C grub apply --check -R "$p" 2>/dev/null; then
+    echo "==> patch $(basename "$p") is already in $REF - it can be deleted"
+  else
+    echo "patch $(basename "$p") does not fit $REF - check if upstream fixed it, then update or delete it" >&2; exit 1
+  fi
+done
+
 echo "==> bootstrap"
 ( cd grub; GRUB_CONTRIB="$H/contrib" ./bootstrap --skip-po ) > bootstrap.log 2>&1 || { tail -20 bootstrap.log; exit 1; }
 
@@ -45,5 +57,5 @@ done
 echo "==> package"
 "$H/pack.sh" "$WORK/build" "$WORK/out"
 for m in map wimboot ntboot vhd; do for d in i386-pc x86_64-efi; do [ -s "out/boot/grub/$d/$m.mod" ] || { echo "missing $d/$m.mod" >&2; exit 1; }; done; done
-printf 'ref=%s\ncommit=%s\nbuilt=%s\n' "$REF" "$SHA" "$(date -u +%F)" > out/boot/grub/GRUB-VERSION
+printf 'ref=%s\ncommit=%s\nbuilt=%s\npatches=%s\n' "$REF" "$SHA" "$(date -u +%F)" "$(cd "$H/patches" 2>/dev/null && echo *.patch)" > out/boot/grub/GRUB-VERSION
 cat out/boot/grub/GRUB-VERSION; echo "==> OK"

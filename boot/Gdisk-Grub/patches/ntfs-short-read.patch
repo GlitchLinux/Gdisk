@@ -1,0 +1,21 @@
+fs/ntfs: Check the run list offset against the attribute, not the read size
+
+read_data() rejects an attribute when its run list starts after pa + len, but
+len is the number of bytes the caller wants. Every read shorter than the run
+list offset (normally 64 bytes) from a non-resident file fails with "run
+offset out of range". That breaks map -f and .xz/.gz files on NTFS.
+Use the attribute length from its header instead. Affects GRUB 2.14.
+
+diff --git a/grub-core/fs/ntfs.c b/grub-core/fs/ntfs.c
+index bb3cec4e6..07d870027 100644
+--- a/grub-core/fs/ntfs.c
++++ b/grub-core/fs/ntfs.c
+@@ -683,7 +683,7 @@ read_data (struct grub_ntfs_attr *at, grub_uint8_t *pa, grub_uint8_t *dest,
+ 	   grub_disk_read_hook_t read_hook, void *read_hook_data)
+ {
+   struct grub_ntfs_rlst cc, *ctx;
+-  grub_uint8_t *end_ptr = (pa + len);
++  grub_uint8_t *end_ptr = (pa + u32at (pa, 4));	/* attribute length */
+   grub_uint16_t run_offset;
+ 
+   if (len == 0)

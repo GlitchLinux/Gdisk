@@ -6292,6 +6292,7 @@ undefined map grub_disk_open
 undefined map grub_strcpy
 undefined map grub_strrchr
 undefined map grub_memcpy
+undefined map grub_error_push
 undefined map grub_xasprintf
 undefined map grub_strdup
 undefined map grub_divmod64
@@ -6330,6 +6331,7 @@ undefined map grub_script_execute_sourcecode
 undefined map grub_free
 undefined map grub_disk_dev_unregister
 undefined map grub_efi_get_device_path
+undefined map grub_error_pop
 undefined map grub_register_extcmd
 undefined map grub_efi_allocate_pages_real
 undefined map grub_env_set

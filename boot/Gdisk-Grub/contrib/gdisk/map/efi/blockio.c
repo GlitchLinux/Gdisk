@@ -21,6 +21,8 @@
 #include <grub/efi/efi.h>
 #include <grub/efi/disk.h>
 
+#include <grub/err.h>
+
 #include <vfat.h>
 #include <misc.h>
 #include <stddef.h>
@@ -70,7 +72,11 @@ blockio_read (block_io_protocol_t *this, grub_efi_uint32_t media_id,
   if ((lba + block_num - 1) > data->media.last_block)
     return GRUB_EFI_INVALID_PARAMETER;
 
+  /* called by firmware at any time: neither inherit nor leave a GRUB error */
+  grub_error_push ();
   file_read (data->file, buf, len, data->addr + lba * data->media.block_size);
+  grub_errno = GRUB_ERR_NONE;
+  grub_error_pop ();
 
   return GRUB_EFI_SUCCESS;
 }
