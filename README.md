@@ -9,8 +9,8 @@ same path as Ventoy, GrubFM and Easy2Boot, but designed to be transparent, hacka
 and centred around GRUB2. There are no opaque binaries: every menu, scan and boot
 handler is a readable `.cfg` you can inspect and modify.
 
-Gdisk runs on **unmodified upstream GNU GRUB** (see `boot/grub/GRUB-VERSION`), the same
-version in BIOS and UEFI. Four add-on modules ported from a1ive's GRUB (`map`, `wimboot`,
+Gdisk runs on **upstream GNU GRUB** plus one small NTFS bug fix (see `boot/grub/GRUB-VERSION`),
+the same version in BIOS and UEFI. Four add-on modules ported from a1ive's GRUB (`map`, `wimboot`,
 `ntboot`, `vhd`) provide raw `.iso` / `.img` booting in UEFI mode and Windows WIM / VHD
 booting. See "Updating GRUB" below.
 
@@ -230,19 +230,28 @@ The standalone `qemu-bios.sh` and `qemu-uefi.sh` scripts remain in `boot/Gdisk-S
 
 ## Updating GRUB
 
-`boot/Gdisk-Grub/` rebuilds Gdisk's GRUB from https://git.savannah.gnu.org/git/grub.git.
-No upstream file is patched: the add-on modules in `contrib/gdisk/` are compiled in through
-GRUB's own `GRUB_CONTRIB` hook.
+`boot/Gdisk-Scripts/gdisk-grub-update.sh` checks https://git.savannah.gnu.org/git/grub.git for a
+new stable GRUB release. If there is one, it asks, builds it and puts it into the Gdisk tree.
 
 ```bash
-boot/Gdisk-Grub/build-grub.sh --check      # newest stable release
-WORK=/tmp/grub-build boot/Gdisk-Grub/build-grub.sh          # build it (or pass a tag/branch)
-boot/Gdisk-Grub/apply-to-tree.sh /tmp/grub-build/out .      # put it into this tree
+boot/Gdisk-Scripts/gdisk-grub-update.sh --check           # only check
+sudo boot/Gdisk-Scripts/gdisk-grub-update.sh              # check, build and update
+sudo boot/Gdisk-Scripts/gdisk-grub-update.sh --ref REF    # a given tag, branch or commit
+boot/Gdisk-Scripts/gdisk-grub-update.sh --extract DIR     # only unpack the build files
 ```
 
-`apply-to-tree.sh` updates the BIOS core, modules, `BOOTX64.EFI`, `efi.img` and the prebuilt
-EFI partition used by the installer. Boot-test the result in BIOS and UEFI before releasing.
-Build dependencies are listed at the top of `build-grub.sh` (Debian 13).
+Run it in a clone of Gdisk, not on an installed stick. Sticks get the new GRUB through
+Gdisk-Installer -> Update. Boot-test in BIOS and UEFI before releasing. Made for Debian 13;
+missing build packages are listed and can be installed by the script.
+
+The build files are packed in `boot/grub/grub-src/gdisk-grub-VERSION.tar.xz` and are only unpacked
+for a build. The add-on modules are compiled in through GRUB's own `GRUB_CONTRIB` hook. Fixes to
+GRUB itself are in `patches/`, each with its reason. If a patch no longer fits a new release, the
+build stops and nothing is changed. After editing unpacked files, pack them again with:
+
+```bash
+tar -C DIR -cJf boot/grub/grub-src/gdisk-grub-VERSION.tar.xz Gdisk-Grub
+```
 
 ---
 
@@ -305,14 +314,14 @@ Gdisk/
 │   │   ├── boot-local-efi.cfg          boot local EFI loader from 1st drive (unlinked helper)
 │   │   ├── i386-pc/                    BIOS modules + patched core-patched.img / boot.img
 │   │   ├── x86_64-efi/                 UEFI modules
+│   │   ├── grub-src/                   packed GRUB build files (used by gdisk-grub-update.sh)
 │   │   ├── ntloader/                   ntloader v3.0.7 + initrd.cpio (NT6+ VHD/VHDX/WIM)
 │   │   ├── mkiso-bin/                  Windows runtime for the ISO builders (bin.tar.xz)
 │   │   ├── agFM/  theme/  images/  fonts/  locale/  wimboot/  vdiskchain/   supporting assets
 │   │   └── efi.img  font.pf2  grubenv
 │   ├── Gdisk-Installer/                CLI, Windows and GUI installers (+ payload helpers)
-│   ├── Gdisk-Grub/                     builds GRUB from upstream source + add-on modules
 │   ├── Gdisk-Mkiso/                    ISO/image builders: Linux .sh + Windows .cmd launchers
-│   └── Gdisk-Scripts/                  QEMU launchers, grub4dos generator, WIM converters, download helpers
+│   └── Gdisk-Scripts/                  GRUB updater, QEMU launchers, grub4dos generator, WIM converters, download helpers
 ├── EFI/
 │   ├── BOOT/BOOTX64.EFI                UEFI boot binary (upstream GRUB + Gdisk modules)
 │   ├── refind/                         rEFInd boot manager
