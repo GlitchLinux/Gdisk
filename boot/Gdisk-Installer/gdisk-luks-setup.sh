@@ -13,9 +13,6 @@
 
 set -eu
 
-rm -f ../grub/gdisk-crypto.cfg
-touch ../grub/gdisk-crypto.cfg
-
 MAPNAME="gdisk_luks_setup"
 FSLABEL="Gdisk-Luks"
 RED=$'\e[31m'; GRN=$'\e[32m'; YEL=$'\e[33m'; CYA=$'\e[36m'; RST=$'\e[0m'
@@ -34,9 +31,11 @@ command -v lsblk      >/dev/null || die "lsblk not found."
 # --- locate this script and its Gdisk device's gdisk-crypto.cfg ------------
 SELF="$(readlink -f "$0")"
 SCRIPT_DIR="$(dirname "$SELF")"
-CRYPTO_CFG="$(readlink -f "$SCRIPT_DIR/../grub/gdisk-crypto.cfg" 2>/dev/null || true)"
-[ -n "$CRYPTO_CFG" ] && [ -f "$CRYPTO_CFG" ] || \
-    die "could not find ../grub/gdisk-crypto.cfg next to this script ($SCRIPT_DIR)."
+# The config is not shipped and is only written once encryption succeeded:
+# gdisk-main.cfg shows "Gdisk Luks Mount" only when this file exists.
+[ -d "$SCRIPT_DIR/../grub" ] || \
+    die "could not find ../grub next to this script ($SCRIPT_DIR)."
+CRYPTO_CFG="$(readlink -f "$SCRIPT_DIR/../grub")/gdisk-crypto.cfg"
 info "Gdisk crypto config: $CRYPTO_CFG"
 
 # source partition that holds this script (never encrypt that one)
@@ -150,6 +149,12 @@ unset PP
 UUID_ND="$(cryptsetup luksUUID "$TARGET" | tr -d -)"
 [ -n "$UUID_ND" ] || die "could not read LUKS UUID back from $TARGET."
 info "LUKS UUID (dash-stripped): $UUID_ND"
+
+# the config holds one UUID, so keep the previous registration as .bak
+if [ -s "$CRYPTO_CFG" ]; then
+    cp -f "$CRYPTO_CFG" "${CRYPTO_CFG}.bak"
+    info "Backed up old config to ${CRYPTO_CFG}.bak"
+fi
 
 # regenerate the config (placeholder filled after the heredoc)
 cat > "$CRYPTO_CFG" <<'GRUBCFG'
