@@ -43,7 +43,8 @@ booting. See "Updating GRUB" below.
 - **VHD / VHDX booting** - native NT6+ boot of `.vhd` and `.vhdx` via `ntloader` on both
   UEFI and BIOS, plus raw disk-mapping fallbacks (`map`, grub4dos, memdisk) for fixed VHDs.
   See "VHD / VHDX boot" below for the NTFS requirement.
-- **vDiskChain** - auto-scans all partitions for `.vtoy` disk images and chainloads them
+- **GdiskChain** - finds `.gdisk` and `.vtoy` virtual disks in `/Gdisk` (and one folder deeper) and on the
+  root of every other partition. The menu entry only shows when there is one
 - **Live-system entries** - direct boot menus for Glitch Linux, Bonsai and other live distros
 - **Bundled loaders** - rEFInd and an iPXE network-boot framework under `EFI/`, agFM (grubfm) under `boot/grub/agFM/`
 - **Flexible installers** - portable Linux GUI installer, Linux CLI installer, Windows
@@ -333,6 +334,8 @@ Gdisk/
 │   │   ├── gdisk.cfg                   main menu (v3.2)
 │   │   ├── gdisk-partitions.cfg        "Browse Partitions" partition list
 │   │   ├── gdisk-browse.cfg            directory browser
+│   │   ├── gdisk-scan.cfg              GdiskChain: list of .gdisk / .vtoy virtual disks
+│   │   ├── gdisk-vdisk-find.cfg        the search behind it, also decides if the menu entry shows
 │   │   ├── gdisk-boot.cfg              dynamic loader for .iso .img .wim .vhd .vhdx .vtoy
 │   │   ├── iso-preboot.cfg             ISO pre-boot menu (loopback + OS detection)
 │   │   ├── img-preboot.cfg             IMG pre-boot menu (loopback + analysis)
