@@ -18,6 +18,16 @@ booting. See "Updating GRUB" below.
 
 ---
 
+## Screenshots
+
+| Main menu | Quickboot: files are recognised by name |
+|---|---|
+| <img src="https://raw.githubusercontent.com/GlitchLinux/Gdisk/assets/screenshots/main-menu.png" alt="Gdisk main menu" /> | <img src="https://raw.githubusercontent.com/GlitchLinux/Gdisk/assets/screenshots/quickboot.png" alt="Quickboot list with operating system icons" /> |
+| **Boot options for an ISO** | **Boot options for a VHDX** |
+| <img src="https://raw.githubusercontent.com/GlitchLinux/Gdisk/assets/screenshots/iso-boot-options.png" alt="Boot options for an ISO file" /> | <img src="https://raw.githubusercontent.com/GlitchLinux/Gdisk/assets/screenshots/vhd-boot-options.png" alt="Boot options for a VHDX file" /> |
+
+---
+
 ## Features
 
 - **Pure GRUB2 scripting** - no closed binaries; the whole menu system is editable text
@@ -251,7 +261,8 @@ sudo gdisk-grub install     # later: update | remove
 
 - **UEFI:** Gdisk runs its own GRUB 2.14 with all its features. Secure Boot must be off.
 - **BIOS:** Gdisk's menus run in the GRUB of your distro, without Gdisk's extra modules.
-- Works with `/boot` on the root partition or on its own partition (400 MB free). Not with an encrypted `/boot`.
+- Works with `/boot` on the root partition or on its own partition (400 MB free), also when it is encrypted
+  with LUKS. In UEFI mode Gdisk then asks for the passphrase once more, because it starts its own GRUB.
 
 The package is also in the [Glitch Linux apt repo](https://glitchlinux.com/apt): `sudo apt install gdisk-v3.2`
 
