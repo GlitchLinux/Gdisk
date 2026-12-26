@@ -100,6 +100,16 @@ Three operations are available:
 
 In the two hybrid layouts the small FAT32 partition holds the GRUB modules and `BOOTX64.EFI`, while the data partition holds your boot images (ISO / IMG / WIM / VHD). Use **FAT32 + NTFS** if you want native VHD / VHDX boot, which requires NTFS. Both hybrid layouts also avoid the 4 GiB single-file limit of FAT32.
 
+**Offline, from a tree you already have:** every Gdisk stick, ISO and clone can install itself onto another disk.
+
+```bash
+sudo bash boot/Gdisk-Installer/gdisk-local-installer.sh
+```
+
+It uses the tree it lies in as the source and downloads nothing, so changes you made to the menus or theme
+come along. Your files in `/Gdisk` are not copied, and it refuses to write to the disk it runs from.
+The same works for any tree with `gdisk-v3-installer.sh --source=DIR`.
+
 ### Method 3 - Windows Installer (gdisk-v3-installer.exe)
 
 | Image | Format | Description |

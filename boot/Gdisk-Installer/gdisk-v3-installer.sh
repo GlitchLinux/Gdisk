@@ -30,6 +30,8 @@
 #
 #  Source files are pulled from the Gdisk git repository:
 #    https://github.com/GlitchLinux/Gdisk.git
+#  or, with --source=DIR, taken from a local Gdisk tree without any
+#  download (gdisk-local-installer.sh does this for the tree it is in).
 #
 #  Source: https://github.com/GlitchLinux  (GPLv3)
 # ====================================================================
@@ -68,6 +70,7 @@ GUI_LAYOUT=""          # fat32 | fat32_ntfs | fat32_exfat
 GUI_SIZESPEC=""        # MAX or NN[MG]
 GUI_REPAIR_TARGET=""   # bios | uefi | both
 GUI_AUTO_INSTALL_DEPS=0  # 1 = auto-answer Y to install prompts
+LOCAL_SRC=""           # --source=DIR: use this Gdisk tree, no download
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -79,6 +82,7 @@ while [ $# -gt 0 ]; do
         --size=*)             GUI_SIZESPEC="${1#*=}" ;;
         --repair-target=*)    GUI_REPAIR_TARGET="${1#*=}" ;;
         --auto-install-deps)  GUI_AUTO_INSTALL_DEPS=1 ;;
+        --source=*)           LOCAL_SRC="${1#*=}" ;;
         --help|-h)
             cat <<HELP
 Usage (interactive): $0
@@ -91,6 +95,7 @@ Operations:
     --op=repair  --part=/dev/sdX1 --repair-target={bios|uefi|both}
 
 Common:
+    --source=DIR            Install from this Gdisk tree instead of GitHub
     --gui                   Non-interactive, machine-parseable output
     --auto-install-deps     Auto-answer Y to install-missing-tool prompts
 
@@ -261,7 +266,8 @@ need() {
         have "$t" || die "missing required tool: $t"
     done
 }
-need parted git dd lsblk blkid partprobe wipefs sync losetup mkfs.vfat tar rsync ar
+[ -n "$LOCAL_SRC" ] || need git
+need parted dd lsblk blkid partprobe wipefs sync losetup mkfs.vfat tar rsync ar
 
 # xz is required to extract the pre-built EFI image (Gdisk-Efi.tar.xz)
 # and the bundled grub-pc .deb (grub-pc-efi.tar.xz). Prompt to install
@@ -519,23 +525,13 @@ check_datafs_tools() {
 # Priority:
 #   1. Already-cloned copy in $DL_DIR - git pull to update
 #   2. Fresh clone from $GDISK_REPO
+#   With --source=DIR neither is used: that tree is the source.
 acquire_sources() {
-    if [ -d "$DL_DIR/.git" ]; then
-        info "Updating cached Gdisk repo..."
-        git -C "$DL_DIR" pull --ff-only 2>/dev/null \
-            || { warn "git pull failed, re-cloning..."; rm -rf "$DL_DIR"; }
-    fi
-
-    if [ ! -d "$DL_DIR/.git" ]; then
-        info "Cloning Gdisk repository..."
-        git clone --depth 1 "$GDISK_REPO" "$DL_DIR" \
-            || die "git clone failed: $GDISK_REPO"
-        msg "Repository cloned"
+    if [ -n "$LOCAL_SRC" ]; then
+        use_local_source
     else
-        msg "Repository up to date"
+        fetch_repo
     fi
-
-    REPO_DIR="$DL_DIR"
 
     # Validate critical paths exist in the repo
     [ -d "$REPO_DIR/boot/grub/i386-pc" ]    || die "repo missing boot/grub/i386-pc"
@@ -557,6 +553,53 @@ acquire_sources() {
     # grub-pc-efi.tar.xz.sh) - the installer script itself may have
     # been fetched to /tmp via wget without those files.
     resolve_installer_dir
+}
+
+# Use the tree given with --source. It can be a stick in use, so it stays
+# our working directory: that keeps it mounted while we run.
+use_local_source() {
+    REPO_DIR="$(readlink -f "$LOCAL_SRC" 2>/dev/null)"
+    [ -n "$REPO_DIR" ] && [ -f "$REPO_DIR/boot/grub/gdisk.cfg" ] || die "not a Gdisk tree: $LOCAL_SRC"
+    [ "$REPO_DIR" != / ] || die "the root directory cannot be the source"
+    # gdisk-grub installs have their menu paths changed to /boot/gdisk/...
+    ! grep -q '/gdisk/boot/grub/' "$REPO_DIR/boot/grub/gdisk.cfg" \
+        || die "$REPO_DIR was installed by gdisk-grub and only works in that place - use a stick, an ISO or a clone"
+    cd "$REPO_DIR" || die "cannot open $REPO_DIR"
+    GDISK_REPO="$REPO_DIR (local)"
+    msg "Source: local Gdisk tree ${HL}$REPO_DIR${NC}"
+}
+
+# Never write to the disk or partition the local source is on.
+# $1 = target disk or partition
+protect_source() {
+    [ -n "$LOCAL_SRC" ] || return 0
+    local dev; dev="$(findmnt -nvo SOURCE --target "$REPO_DIR" 2>/dev/null)"
+    [ -b "$dev" ] || return 0
+    dev="$(readlink -f "$dev")"
+    local d
+    for d in $(lsblk -lnpo NAME "$1" 2>/dev/null); do
+        [ "$(readlink -f "$d")" != "$dev" ] \
+            || die "$1 holds the Gdisk tree this installer runs from. Pick another target, or use gdisk-v3-installer.sh to update this one from GitHub."
+    done
+}
+
+fetch_repo() {
+    if [ -d "$DL_DIR/.git" ]; then
+        info "Updating cached Gdisk repo..."
+        git -C "$DL_DIR" pull --ff-only 2>/dev/null \
+            || { warn "git pull failed, re-cloning..."; rm -rf "$DL_DIR"; }
+    fi
+
+    if [ ! -d "$DL_DIR/.git" ]; then
+        info "Cloning Gdisk repository..."
+        git clone --depth 1 "$GDISK_REPO" "$DL_DIR" \
+            || die "git clone failed: $GDISK_REPO"
+        msg "Repository cloned"
+    else
+        msg "Repository up to date"
+    fi
+
+    REPO_DIR="$DL_DIR"
 }
 
 # ====================================================================
@@ -866,6 +909,10 @@ deploy_files() {
     # /EFI/ on the data volume once GRUB is running. Without this the
     # user cannot chain into those tools even though the modules are
     # loaded. The duplication cost is ~10 MB, worth it for the feature.
+    if [ -n "$LOCAL_SRC" ]; then
+        deploy_local_tree
+        return
+    fi
     rsync -a --exclude='.git' --exclude='.gitignore' --exclude='.gitattributes' \
           --exclude='README.md' --exclude='LICENSE' \
           "$REPO_DIR"/ "$MNT"/ \
@@ -873,6 +920,21 @@ deploy_files() {
     sync
 
     msg "Files deployed"
+}
+
+# Copy only what belongs to Gdisk: a stick also holds the user's own files
+deploy_local_tree() {
+    local f
+    [ -f "$REPO_DIR/boot/grub/gdisk.cfg" ] || die "source tree is gone: $REPO_DIR"
+    rsync -a --exclude='.git' --exclude='/boot/grub/gdisk-crypto.cfg' \
+          "$REPO_DIR/boot" "$REPO_DIR/EFI" "$MNT"/ || die "file deployment failed"
+    for f in Gdisk.ico autorun.inf Qemu-Boot.sh qemu-bios.sh qemu-uefi.sh; do
+        [ ! -f "$REPO_DIR/$f" ] || cp -f "$REPO_DIR/$f" "$MNT/" || die "file deployment failed"
+    done
+    mkdir -p "$MNT/Gdisk"
+    [ ! -f "$REPO_DIR/Gdisk/gdisk.info" ] || cp -f "$REPO_DIR/Gdisk/gdisk.info" "$MNT/Gdisk/"
+    sync
+    msg "Files deployed (your files in /Gdisk are not copied)"
 }
 
 # install patched BIOS core.img into post-MBR gap (reuses patch_bios logic)
@@ -948,6 +1010,7 @@ op_create() {
     check_xz
     pick_disk
     local disk="$REPLY_DISK"
+    protect_source "$disk"
     confirm_destroy "$disk"
 
     # layout selection
@@ -1046,6 +1109,7 @@ op_update() {
     check_xz
     pick_partition
     local part="$REPLY_PART"
+    protect_source "$part"
     resolve_parent "$part"
 
     local fstype; fstype="$(blkid -o value -s TYPE "$part" 2>/dev/null)"
@@ -1096,6 +1160,7 @@ op_repair() {
     check_xz
     pick_partition
     local part="$REPLY_PART"
+    protect_source "$part"
     resolve_parent "$part"
 
     local r
