@@ -1,6 +1,6 @@
 ## Gdisk -  Grub2  Device  Image  System  Kit
 
-<img width="828" height="259" alt="refind-banner" src="https://github.com/user-attachments/assets/81eb8e99-22ad-4f7a-8405-035605d3fc89" />
+<img width="1280" height="505" alt="GDISK-ANIMATION-2" src="https://github.com/user-attachments/assets/081e27fc-b276-47a0-80ca-645726b15e56" />
 
 ---
 
