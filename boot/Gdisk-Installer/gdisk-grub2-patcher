@@ -17,8 +17,9 @@ cat > "$P" << 'PATCH'
 #       partition, which points GRUB to /boot/gdisk. So Gdisk always runs its
 #       own GRUB with its own modules, never mixed with the distro's.
 #       Works with /boot on the root partition, on its own partition, on
-#       LVM and on btrfs. Not with an encrypted /boot, and Secure Boot must
-#       be off (Gdisk's GRUB is not signed).
+#       LVM, on btrfs and on LUKS. Gdisk's GRUB is started fresh, so with
+#       an encrypted /boot it asks for the passphrase once more.
+#       Secure Boot must be off (Gdisk's GRUB is not signed).
 #
 # BIOS: Loads Gdisk's config in the distro's own GRUB. Menus and booting
 #       with the distro's modules work; Gdisk's extra modules do not.
@@ -34,6 +35,9 @@ UPDATE_GRUB=""
 EFI_PART=""
 EFI_UUID=""
 BOOT_UUID=""
+# Ciphers and hashes for LUKS. GRUB cannot load them by itself at that point
+CIPHERS="gcry_rijndael gcry_serpent gcry_twofish gcry_sha1 gcry_sha256 gcry_sha512 gcry_blake2 gcry_rmd160 gcry_whirlpool"
+LUKS_UUIDS=""   # LUKS containers around the filesystem with GDISK_DIR
 REL=""          # GDISK_DIR as GRUB sees it on its filesystem
 IS_EFI=0
 
@@ -96,11 +100,15 @@ detect_boot() {
         echo "Error: could not find out where GRUB can read $GDISK_DIR."
         exit 1
     fi
-    if lsblk -snro TYPE "$(findmnt -no SOURCE --target "$GDISK_DIR" | sed 's/\[.*//')" 2>/dev/null | grep -q crypt; then
-        echo "Error: $GDISK_DIR is on an encrypted partition. GRUB cannot read it there."
-        exit 1
-    fi
+    # Every device below that filesystem that is a LUKS container
+    local d
+    LUKS_UUIDS=""
+    for d in $(lsblk -snrpo NAME "$(findmnt -nvo SOURCE --target "$GDISK_DIR")" 2>/dev/null); do
+        [ "$(blkid -p -s TYPE -o value "$d" 2>/dev/null)" = crypto_LUKS ] || continue
+        LUKS_UUIDS="$LUKS_UUIDS $(blkid -p -s UUID -o value "$d" | tr -d -)"
+    done
     echo "  Gdisk files: $REL on UUID $BOOT_UUID"
+    [ -z "$LUKS_UUIDS" ] || echo "  /boot is encrypted (LUKS): Gdisk asks for the passphrase in UEFI mode"
 }
 
 check_space() {
@@ -247,20 +255,28 @@ setup_efi() {
     cp "$gdisk_efi" "$EFI_PART/EFI/gdisk/BOOTX64.EFI"
     echo "  Copied BOOTX64.EFI to $EFI_PART/EFI/gdisk/"
 
-    # Modules GRUB may need to reach /boot/gdisk at all (LVM, RAID)
-    local m
-    for m in lvm mdraid1x mdraid09; do
-        cp "$GDISK_DIR/boot/grub/x86_64-efi/$m.mod" "$EFI_PART/EFI/gdisk/" 2>/dev/null || true
+    # Modules GRUB needs before it can read $GDISK_DIR: LVM, RAID and LUKS,
+    # with everything they depend on
+    local src="$GDISK_DIR/boot/grub/x86_64-efi" dst="$EFI_PART/EFI/gdisk/x86_64-efi" m
+    rm -f "$EFI_PART"/EFI/gdisk/*.mod
+    rm -rf "$dst"; mkdir -p "$dst"
+    for m in $(awk -F: -v want="lvm mdraid1x mdraid09 cryptodisk luks luks2 $CIPHERS" '
+            { dep[$1]=$2 }
+            END { n=split(want,q," "); for(i=1;i<=n;i++) if(!(q[i] in seen)) { seen[q[i]]=1; print q[i]; k=split(dep[q[i]],d," "); for(j=1;j<=k;j++) q[++n]=d[j] } }' "$src/moddep.lst"); do
+        cp "$src/$m.mod" "$dst/" 2>/dev/null || true
     done
+    cp "$src/crypto.lst" "$src/command.lst" "$dst/"
 
     # Gdisk's GRUB looks for /boot/grub/gdisk.cfg, first on the disk it was
     # started from. This stub sends it to the files and modules in $GDISK_DIR.
     mkdir -p "$EFI_PART/boot/grub"
     cat > "$EFI_PART/boot/grub/gdisk.cfg" << STUBEOF
 # gdisk-grub-patch stub
-insmod (\$root)/EFI/gdisk/lvm.mod
-insmod (\$root)/EFI/gdisk/mdraid1x.mod
-insmod (\$root)/EFI/gdisk/mdraid09.mod
+set prefix=(\$root)/EFI/gdisk
+insmod lvm
+insmod mdraid1x
+insmod mdraid09
+$([ -z "$LUKS_UUIDS" ] || printf 'insmod %s\n' $CIPHERS luks luks2; for u in $LUKS_UUIDS; do printf 'cryptomount -u %s\n' "$u"; done)
 search --no-floppy --fs-uuid --set=root $BOOT_UUID
 set prefix=(\$root)$REL/boot/grub
 loadfont unicode
