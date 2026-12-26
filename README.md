@@ -9,7 +9,7 @@ same path as Ventoy, GrubFM and Easy2Boot, but designed to be transparent, hacka
 and centred around GRUB2. There are no opaque binaries: every menu, scan and boot
 handler is a readable `.cfg` you can inspect and modify.
 
-Gdisk runs on **upstream GNU GRUB** plus one small NTFS bug fix (see `boot/grub/GRUB-VERSION`),
+Gdisk runs on **upstream GNU GRUB** plus two small bug fixes (see `boot/grub/GRUB-VERSION`),
 the same version in BIOS and UEFI. Four add-on modules ported from a1ive's GRUB (`map`, `wimboot`,
 `ntboot`, `vhd`) provide raw `.iso` / `.img` booting in UEFI mode and Windows WIM / VHD
 booting. See "Updating GRUB" below.
