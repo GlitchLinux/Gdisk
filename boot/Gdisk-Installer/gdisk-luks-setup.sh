@@ -5,8 +5,10 @@
 # ║ UUID in the gdisk-crypto.cfg of the Gdisk device this is run from  ║
 # ╚════════════════════════════════════════════════════════════════════╝
 #
-# GRUB in Gdisk has NO argon2 module, so this uses LUKS1 (PBKDF2), which
-# GRUB's cryptomount can always open. Do not switch to default LUKS2.
+# Uses LUKS2 with Argon2id, which needs GRUB 2.14 or newer on the Gdisk
+# device. GRUB has to do the key derivation itself, on one CPU core and with
+# little memory, so the cost is fixed here (see LUKS_KDF). cryptsetup's own
+# default takes up to 1 GB of RAM, which GRUB may not get.
 #
 # Run as root from the Gdisk device, e.g.:
 #   sudo /boot/Gdisk-Installer/gdisk-luks-setup.sh
@@ -15,6 +17,8 @@ set -eu
 
 MAPNAME="gdisk_luks_setup"
 FSLABEL="Gdisk-Luks"
+# 256 MB memory, 4 passes, 1 thread. More = harder to crack, slower to unlock.
+LUKS_KDF="--pbkdf argon2id --pbkdf-memory 262144 --pbkdf-parallel 1 --pbkdf-force-iterations 4"
 RED=$'\e[31m'; GRN=$'\e[32m'; YEL=$'\e[33m'; CYA=$'\e[36m'; RST=$'\e[0m'
 info(){ echo "${CYA}==>${RST} $*"; }
 ok(){   echo "${GRN}OK:${RST} $*"; }
@@ -37,6 +41,11 @@ SCRIPT_DIR="$(dirname "$SELF")"
     die "could not find ../grub next to this script ($SCRIPT_DIR)."
 CRYPTO_CFG="$(readlink -f "$SCRIPT_DIR/../grub")/gdisk-crypto.cfg"
 info "Gdisk crypto config: $CRYPTO_CFG"
+# older Gdisk GRUBs cannot open LUKS2 with Argon2id
+for p in i386-pc x86_64-efi; do
+    [ -f "$SCRIPT_DIR/../grub/$p/argon2.mod" ] || \
+        die "the GRUB on this Gdisk device is too old for LUKS2/Argon2id. Update Gdisk first."
+done
 
 # source partition that holds this script (never encrypt that one)
 if command -v findmnt >/dev/null; then
@@ -80,12 +89,13 @@ read -rsp "Repeat passphrase:   " PP2; echo
 [ "$PP" = "$PP2" ] || die "passphrases do not match."
 unset PP2
 
-# --- LUKS1 format + open ----------------------------------------------------
-info "Formatting $TARGET as LUKS1 (aes-xts-plain64 / sha256, PBKDF2)..."
-printf '%s' "$PP" | cryptsetup luksFormat --type luks1 \
-    --cipher aes-xts-plain64 --hash sha256 --key-size 512 \
+# --- LUKS2 format + open ----------------------------------------------------
+info "Formatting $TARGET as LUKS2 (aes-xts-plain64 / sha256, Argon2id)..."
+# shellcheck disable=SC2086
+printf '%s' "$PP" | cryptsetup luksFormat --type luks2 $LUKS_KDF \
+    --cipher aes-xts-plain64 --hash sha256 --key-size 512 --sector-size 512 \
     --batch-mode "$TARGET" -
-ok "LUKS1 header written."
+ok "LUKS2 header written."
 
 info "Opening the volume..."
 printf '%s' "$PP" | cryptsetup open "$TARGET" "$MAPNAME" -
@@ -121,7 +131,9 @@ KEYTMP="$(mktemp)"
 info "Adding Gdisk boot keyfile (second LUKS keyslot)..."
 dd if=/dev/urandom of="$KEYTMP" bs=512 count=8 status=none 2>/dev/null || \
     dd if=/dev/urandom of="$KEYTMP" bs=512 count=8 2>/dev/null
-if printf '%s' "$PP" | cryptsetup luksAddKey "$TARGET" "$KEYTMP" -; then
+# The keyfile is 4096 random bytes, so it needs no slow key derivation. A fast
+# one keeps GRUB quick too: it also tries this slot after a wrong passphrase.
+if printf '%s' "$PP" | cryptsetup luksAddKey --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$TARGET" "$KEYTMP" -; then
     ok "Keyfile keyslot added."
     mkdir -p "$KEYMNT"
     if mount "/dev/mapper/$MAPNAME" "$KEYMNT" 2>/dev/null; then
@@ -163,13 +175,15 @@ cat > "$CRYPTO_CFG" <<'GRUBCFG'
 # ║ then list its files in the native Gdisk browser  ║
 # ╚══════════════════════════════════════════════════╝
 # UUID below is written by gdisk-luks-setup.sh (dashes stripped,
-# which is what this GRUB build matches). Container is LUKS1 (PBKDF2) -
-# GRUB here has no argon2 module.
+# which is what this GRUB build matches). Container is LUKS2 (Argon2id),
+# needs GRUB 2.14 or newer.
 
 insmod part_msdos
 insmod part_gpt
 insmod cryptodisk
 insmod luks
+insmod luks2
+insmod argon2
 insmod gcry_rijndael
 insmod gcry_sha256
 insmod gcry_sha512
@@ -198,6 +212,7 @@ echo " "
 echo " "
 echo " "
 
+# Argon2id takes a few seconds after the passphrase
 if cryptomount -u "${crypto_uuid}"; then
     set gdisk_browse_dev="crypto0"
     set gdisk_browse_path=""
@@ -218,5 +233,5 @@ sync
 
 echo
 ok "Done. $TARGET is encrypted (label: $FSLABEL) and registered."
-echo "   In Gdisk: 'Gdisk Decrypt LUKS' unlocks and lists it; afterwards it also"
+echo "   In Gdisk: 'Gdisk Luks Mount' unlocks and lists it; afterwards it also"
 echo "   appears under 'Gdisk Browse Partitions' as a (crypto0) *LUKS* entry."
