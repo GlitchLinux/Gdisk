@@ -4,7 +4,7 @@
 
 ---
 
-Gdisk is a bootable multiboot USB manager built on **pure GRUB2 scripting** - on the
+Gdisk is a multiboot manager built on **pure GRUB2 scripting** - on the
 same path as Ventoy, GrubFM and Easy2Boot, but designed to be transparent, hackable
 and centred around GRUB2. There are no opaque binaries: every menu, scan and boot
 handler is a readable `.cfg` you can inspect and modify.
