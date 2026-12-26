@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z $ENC_PASS ]]; then
-  read -rsp "Script Encrypted ?  Enter Passphrase: " ENC_PASS
+  read -rsp "Script Encrypted  Enter Passphrase: " ENC_PASS
   echo
 fi
 
