@@ -228,6 +228,25 @@ The standalone `qemu-bios.sh` and `qemu-uefi.sh` scripts remain in `boot/Gdisk-S
 
 ---
 
+## Install without a USB stick (Debian / Ubuntu)
+
+Gdisk can be added to the GRUB of almost any installed Debian or Ubuntu system. No USB stick, no new
+partition and no formatting: it goes into `/boot/gdisk` and shows up as an entry in the normal GRUB menu.
+
+```bash
+wget https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2_3.2.1-0.1_amd64.deb
+sudo apt install ./gdisk-v3.2_3.2.1-0.1_amd64.deb
+sudo gdisk-grub install     # later: update | remove
+```
+
+- **UEFI:** Gdisk runs its own GRUB 2.14 with all its features. Secure Boot must be off.
+- **BIOS:** Gdisk's menus run in the GRUB of your distro, without Gdisk's extra modules.
+- Works with `/boot` on the root partition or on its own partition (400 MB free). Not with an encrypted `/boot`.
+
+The package is also in the [Glitch Linux apt repo](https://glitchlinux.com/apt): `sudo apt install gdisk-v3.2`
+
+---
+
 ## Updating GRUB
 
 `boot/Gdisk-Scripts/gdisk-grub-update.sh` checks https://git.savannah.gnu.org/git/grub.git for a
@@ -340,6 +359,7 @@ Gdisk/
 | [`gdisk-v3.2.1-gui-linux`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-gui-linux) | **Recommended.** Graphical installer, portable binary | 40.2 MB |
 | [`gdisk-v3.2.1-installer.sh`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-installer.sh) | Command-line installer (bash script) | 68.6 KB |
 | [`gdisk-v3-installer.exe`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3-installer.exe) | Windows portable GUI installer (v3.0, FAT32 only) | 11.4 MB |
+| [`gdisk-v3.2_3.2.1-0.1_amd64.deb`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2_3.2.1-0.1_amd64.deb) | Debian/Ubuntu package: adds Gdisk to an installed system's GRUB, no USB needed. Includes the installers | 40.3 MB |
 | [`Gdisk-ISO-v3.2.1.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1.iso) | Full bootable image with complete Gdisk repo | 165.1 MB |
 | [`Gdisk-ISO-v3.2.1-installer.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1-installer.iso) | Minimal Buildroot Linux Gdisk installer | 43.7 MB |
 | [`Gdisk-ISO-v3.2-iPXE.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-iPXE.iso) | iPXE network-boot to full Gdisk ISO | 3.0 MB |
@@ -352,6 +372,7 @@ Gdisk/
 e2de2bbd1fe3ae31523b24a15e21739dfc2f046dfd51000e99e1ea2eeaa21bdc  gdisk-v3.2.1-gui-linux
 f9616a3ec0075ec12f13e945779e6170b714423578bd4819d6cbb74be026ea3a  gdisk-v3.2.1-installer.sh
 59f16167b993e3d9f4b43802586cc3984b3e252780c0eabecdc87f0b8d2c93ae  gdisk-v3-installer.exe
+76661e3de9eba913f18d7c2d51e1373b1082f77155ca9115b5c50337d6338f59  gdisk-v3.2_3.2.1-0.1_amd64.deb
 3e96c1899dc446017f4f1b54a84ecd97143e4af8be78a0d6a4c84a86a42d5640  Gdisk-ISO-v3.2.1.iso
 2430f2fc2dcac64545219c17c7cb80a98dc7a471c030aad1b9c67df08082a840  Gdisk-ISO-v3.2.1-installer.iso
 0e3d5c71a035746c347293f60f2f1e3a1af2cc74ea8d816884d17ec48a004a19  Gdisk-ISO-v3.2-iPXE.iso

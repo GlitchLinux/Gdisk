@@ -1,5 +1,9 @@
 #!/bin/bash
-cat > /tmp/.gdisk-grub-patch << 'PATCH'
+# gdisk-grub2-patcher - add Gdisk to the GRUB menu of an installed Linux system
+#   gdisk-grub2-patcher [install|update|remove]     (no argument: menu)
+P=$(mktemp /tmp/gdisk-grub-patch.XXXXXX) || exit 1
+trap 'rm -f "$P"' EXIT
+cat > "$P" << 'PATCH'
 #!/bin/bash
 # gdisk-grub-patch.sh - Add/remove Gdisk from the host system's GRUB boot menu
 #
@@ -8,13 +12,16 @@ cat > /tmp/.gdisk-grub-patch << 'PATCH'
 #   sudo ./gdisk-grub-patch.sh update    - Pull latest Gdisk and refresh everything
 #   sudo ./gdisk-grub-patch.sh remove    - Remove Gdisk from GRUB, clean up EFI, delete /boot/gdisk
 #
-# UEFI: Copies Gdisk's BOOTX64.EFI to the EFI partition and chainloads it.
-#       Gdisk's EFI auto-finds /boot/grub/gdisk.cfg (a redirect stub) which
-#       loads the full Gdisk config from /boot/gdisk/boot/grub/gdisk.cfg.
-#       This gives Gdisk its own a1ive GRUB core with map, ntboot, vhd, etc.
+# UEFI: Copies Gdisk's BOOTX64.EFI to the EFI partition (/EFI/gdisk) and
+#       chainloads it. It reads the stub /boot/grub/gdisk.cfg on the EFI
+#       partition, which points GRUB to /boot/gdisk. So Gdisk always runs its
+#       own GRUB with its own modules, never mixed with the distro's.
+#       Works with /boot on the root partition, on its own partition, on
+#       LVM and on btrfs. Not with an encrypted /boot, and Secure Boot must
+#       be off (Gdisk's GRUB is not signed).
 #
-# BIOS: Directly loads Gdisk's config via configfile (host GRUB modules suffice
-#       for basic operation; a1ive-specific features like map won't work in BIOS).
+# BIOS: Loads Gdisk's config in the distro's own GRUB. Menus and booting
+#       with the distro's modules work; Gdisk's extra modules do not.
 #
 # Requirements: git, python3, grub (update-grub or grub2-mkconfig)
 # License: GPLv3
@@ -26,6 +33,8 @@ GRUB_D_DIR=""
 UPDATE_GRUB=""
 EFI_PART=""
 EFI_UUID=""
+BOOT_UUID=""
+REL=""          # GDISK_DIR as GRUB sees it on its filesystem
 IS_EFI=0
 
 # ── Detect grub.d location and update command ──
@@ -76,6 +85,33 @@ detect_efi() {
     echo "  EFI partition: $EFI_PART (UUID: $EFI_UUID)"
 }
 
+# ── Filesystem and path of GDISK_DIR as GRUB sees them ──
+detect_boot() {
+    local mk
+    for mk in grub-mkrelpath grub2-mkrelpath; do
+        command -v $mk >/dev/null 2>&1 && REL=$($mk "$GDISK_DIR") && break
+    done
+    BOOT_UUID=$(findmnt -no UUID --target "$GDISK_DIR" 2>/dev/null)
+    if [ -z "$REL" ] || [ -z "$BOOT_UUID" ]; then
+        echo "Error: could not find out where GRUB can read $GDISK_DIR."
+        exit 1
+    fi
+    if lsblk -snro TYPE "$(findmnt -no SOURCE --target "$GDISK_DIR" | sed 's/\[.*//')" 2>/dev/null | grep -q crypt; then
+        echo "Error: $GDISK_DIR is on an encrypted partition. GRUB cannot read it there."
+        exit 1
+    fi
+    echo "  Gdisk files: $REL on UUID $BOOT_UUID"
+}
+
+check_space() {
+    local free
+    free=$(df -Pm /boot | awk 'NR==2{print $4}')
+    if [ "$free" -lt 400 ]; then
+        echo "Error: /boot has $free MB free, 400 MB are needed."
+        exit 1
+    fi
+}
+
 # ── Check root ──
 check_root() {
     if [ "$(id -u)" -ne 0 ]; then
@@ -86,10 +122,10 @@ check_root() {
 
 # ── Rewrite Gdisk internal paths for nested /boot/gdisk/ install ──
 rewrite_paths() {
-    local prefix="$1"
+    local dir="$1" prefix="$2"
 
-    if [ ! -d "$prefix/boot/grub" ]; then
-        echo "Error: $prefix/boot/grub not found"
+    if [ ! -d "$dir/boot/grub" ]; then
+        echo "Error: $dir/boot/grub not found"
         exit 1
     fi
 
@@ -102,7 +138,7 @@ rewrite_paths() {
 
     local count=0
 
-    for cfg in $(find "$prefix/boot/grub" -name "*.cfg" -type f); do
+    for cfg in $(find "$dir/boot/grub" -name "*.cfg" -type f); do
         [ -f "$cfg" ] || continue
 
         if ! grep -q '/boot/grub/' "$cfg"; then
@@ -154,6 +190,46 @@ PYEOF
     done
 
     echo "Rewrote paths in $count .cfg files."
+
+    # Second pass: rewrite live-system paths (/glitch-live/ and /live/)
+    # These are top-level paths that need the /boot/gdisk prefix when nested.
+    echo "Rewriting live-system paths: /glitch-live/ -> $prefix/glitch-live/ and /live/ -> $prefix/live/"
+
+    local live_count=0
+    for cfg in $(find "$dir/boot/grub" -name "*.cfg" -type f); do
+        [ -f "$cfg" ] || continue
+
+        if ! grep -qE '(^|[[:space:]/])/glitch-live/|([[:space:]/])/live/' "$cfg"; then
+            continue
+        fi
+
+        # Rewrite /glitch-live/ and /live/ paths but skip (loop) references
+        # Handle both trailing-slash and space/EOL-terminated paths (live-media-path=/glitch-live )
+        sed -i \
+            -e "s|(loop)/glitch-live/|(loop)/__GLV__/|g" \
+            -e "s|(loop)/glitch-live |(loop)/__GLVS__ |g" \
+            -e "s|(loop)/live/|(loop)/__LV__/|g" \
+            -e "s|(loop)/live |(loop)/__LVS__ |g" \
+            -e "s| /glitch-live/| ${prefix}/glitch-live/|g" \
+            -e "s|\t/glitch-live/|\t${prefix}/glitch-live/|g" \
+            -e "s|=/glitch-live/|=${prefix}/glitch-live/|g" \
+            -e "s| /glitch-live | ${prefix}/glitch-live |g" \
+            -e "s|=/glitch-live |=${prefix}/glitch-live |g" \
+            -e "s| /live/| ${prefix}/live/|g" \
+            -e "s|\t/live/|\t${prefix}/live/|g" \
+            -e "s|=/live/|=${prefix}/live/|g" \
+            -e "s| /live | ${prefix}/live |g" \
+            -e "s|=/live |=${prefix}/live |g" \
+            -e "s|(loop)/__GLV__/|(loop)/glitch-live/|g" \
+            -e "s|(loop)/__GLVS__ |(loop)/glitch-live |g" \
+            -e "s|(loop)/__LV__/|(loop)/live/|g" \
+            -e "s|(loop)/__LVS__ |(loop)/live |g" \
+            "$cfg"
+
+        live_count=$((live_count + 1))
+    done
+
+    echo "Rewrote live paths in $live_count .cfg files."
 }
 
 # ── Set up EFI chainloader ──
@@ -171,13 +247,35 @@ setup_efi() {
     cp "$gdisk_efi" "$EFI_PART/EFI/gdisk/BOOTX64.EFI"
     echo "  Copied BOOTX64.EFI to $EFI_PART/EFI/gdisk/"
 
-    # Create redirect stub at /boot/grub/gdisk.cfg
-    # Gdisk's BOOTX64.EFI auto-searches for /boot/grub/gdisk.cfg and loads it.
-    # This stub redirects to the full config in the nested Gdisk install.
-    cat > /boot/grub/gdisk.cfg << 'STUBEOF'
-configfile /boot/gdisk/boot/grub/gdisk.cfg
+    # Modules GRUB may need to reach /boot/gdisk at all (LVM, RAID)
+    local m
+    for m in lvm mdraid1x mdraid09; do
+        cp "$GDISK_DIR/boot/grub/x86_64-efi/$m.mod" "$EFI_PART/EFI/gdisk/" 2>/dev/null || true
+    done
+
+    # Gdisk's GRUB looks for /boot/grub/gdisk.cfg, first on the disk it was
+    # started from. This stub sends it to the files and modules in $GDISK_DIR.
+    mkdir -p "$EFI_PART/boot/grub"
+    cat > "$EFI_PART/boot/grub/gdisk.cfg" << STUBEOF
+# gdisk-grub-patch stub
+insmod (\$root)/EFI/gdisk/lvm.mod
+insmod (\$root)/EFI/gdisk/mdraid1x.mod
+insmod (\$root)/EFI/gdisk/mdraid09.mod
+search --no-floppy --fs-uuid --set=root $BOOT_UUID
+set prefix=(\$root)$REL/boot/grub
+loadfont unicode
+configfile \$prefix/gdisk.cfg
 STUBEOF
-    echo "  Created redirect stub at /boot/grub/gdisk.cfg"
+    echo "  Created $EFI_PART/boot/grub/gdisk.cfg"
+    remove_old_stub
+}
+
+# Versions before 3.2.1 kept their stub in the distro's /boot/grub
+remove_old_stub() {
+    if grep -qs 'configfile /boot/gdisk/' /boot/grub/gdisk.cfg; then
+        rm -f /boot/grub/gdisk.cfg
+        echo "  Removed old stub /boot/grub/gdisk.cfg"
+    fi
 }
 
 # ── Clean up EFI ──
@@ -188,26 +286,28 @@ cleanup_efi() {
         echo "  Removed $EFI_PART/EFI/gdisk/"
     fi
 
-    # Remove redirect stub
-    if [ -f /boot/grub/gdisk.cfg ]; then
-        rm -f /boot/grub/gdisk.cfg
-        echo "  Removed /boot/grub/gdisk.cfg"
+    # Remove redirect stubs
+    if [ -n "$EFI_PART" ] && grep -qs 'gdisk-grub-patch stub' "$EFI_PART/boot/grub/gdisk.cfg"; then
+        rm -f "$EFI_PART/boot/grub/gdisk.cfg"
+        rmdir "$EFI_PART/boot/grub" "$EFI_PART/boot" 2>/dev/null || true
+        echo "  Removed $EFI_PART/boot/grub/gdisk.cfg"
     fi
+    remove_old_stub
 }
 
 # ── Install GRUB hook ──
 install_hook() {
     echo "Installing GRUB hook at $GRUB_D_DIR/99-gdisk..."
 
-    # Both EFI and BIOS entries are written; GRUB picks the right one
-    # at boot time via ${grub_platform}.
-    # EFI UUID is needed for the chainloader path.
-    cat > "$GRUB_D_DIR/99-gdisk" << GRUBEOF
-#!/bin/sh
-exec tail -n +3 "\$0"
+    # GRUB picks the right entry at boot time via ${grub_platform}
+    {
+        printf '#!/bin/sh\nexec tail -n +3 "$0"\n'
+        if [ "$IS_EFI" -eq 1 ]; then cat << GRUBEOF
 
 if [ "\${grub_platform}" = "efi" ]; then
     menuentry "Gdisk v3.2" --class gdisk --class boot {
+        insmod part_gpt
+        insmod part_msdos
         insmod chain
         insmod fat
         insmod search_fs_uuid
@@ -215,13 +315,19 @@ if [ "\${grub_platform}" = "efi" ]; then
         chainloader /EFI/gdisk/BOOTX64.EFI
     }
 fi
+GRUBEOF
+        fi
+        cat << GRUBEOF
 
 if [ "\${grub_platform}" = "pc" ]; then
     menuentry "Gdisk v3.2" --class gdisk --class boot {
-        configfile /boot/gdisk/boot/grub/gdisk.cfg
+        insmod search_fs_uuid
+        search --no-floppy --fs-uuid --set=root $BOOT_UUID
+        configfile $REL/boot/grub/gdisk.cfg
     }
 fi
 GRUBEOF
+    } > "$GRUB_D_DIR/99-gdisk"
 
     chmod +x "$GRUB_D_DIR/99-gdisk"
 }
@@ -240,11 +346,13 @@ do_install() {
     fi
 
     echo "=== Cloning Gdisk ==="
+    check_space
     git clone --depth 1 https://github.com/GlitchLinux/Gdisk.git "$GDISK_DIR"
+    detect_boot
 
     echo ""
     echo "=== Rewriting paths ==="
-    rewrite_paths "$GDISK_DIR"
+    rewrite_paths "$GDISK_DIR" "$REL"
 
     echo ""
     echo "=== Setting up EFI ==="
@@ -267,6 +375,9 @@ do_install() {
     echo " Gdisk installed successfully!"
     if [ "$IS_EFI" -eq 1 ]; then
         echo " UEFI: chainloader via EFI partition"
+        if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -q enabled; then
+            echo " NOTE: Secure Boot is on. Turn it off, or Gdisk will not start."
+        fi
     else
         echo " Note: No EFI partition found."
         echo " UEFI chainloader not installed."
@@ -287,11 +398,16 @@ do_update() {
     fi
 
     echo "=== Pulling latest Gdisk ==="
-    cd "$GDISK_DIR" && git checkout -- . && git pull
+    check_space
+    git -C "$GDISK_DIR" fetch --depth 1 origin main
+    git -C "$GDISK_DIR" reset -q --hard FETCH_HEAD
+    git -C "$GDISK_DIR" reflog expire --expire=now --all
+    git -C "$GDISK_DIR" gc -q --prune=now
+    detect_boot
 
     echo ""
     echo "=== Rewriting paths ==="
-    rewrite_paths "$GDISK_DIR"
+    rewrite_paths "$GDISK_DIR" "$REL"
 
     echo ""
     echo "=== Setting up EFI ==="
@@ -301,11 +417,8 @@ do_update() {
         setup_efi
     fi
 
-    # Ensure hook is still in place
-    if [ ! -x "$GRUB_D_DIR/99-gdisk" ]; then
-        echo ""
-        install_hook
-    fi
+    echo ""
+    install_hook
 
     echo ""
     echo "Updating GRUB configuration..."
@@ -370,31 +483,23 @@ esac
 
 PATCH
 
-sudo chmod +x /tmp/.gdisk-grub-patch
+case "${1:-}" in
+    install|update|remove) sudo bash "$P" "$1"; exit $? ;;
+    "") ;;
+    *) echo "Usage: $0 [install|update|remove]"; exit 1 ;;
+esac
 
 clear
 echo
 echo " 1. Gdisk Grub Install"
 echo " 2. Gdisk Grub Update"
 echo " 3. Gdisk Grub Remove"
-echo 
+echo
 read -p " > Select [1-3]: " choice
 
 case $choice in
-    1)
-        clear
-	sudo bash /tmp/.gdisk-grub-patch install 
-        ;;
-    2)
-	clear
-	sudo bash /tmp/.gdisk-grub-patch update	
-        ;;
-    3)
-	clear
-	sudo bash /tmp/.gdisk-grub-patch remove
-        ;;
-    *)
-        echo "Invalid Choice, Exiting"
-        sudo rm -f /tmp/.gdisk-grub-patch
-        ;;
+    1) clear; sudo bash "$P" install ;;
+    2) clear; sudo bash "$P" update ;;
+    3) clear; sudo bash "$P" remove ;;
+    *) echo "Invalid Choice, Exiting" ;;
 esac
