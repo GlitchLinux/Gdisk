@@ -14,7 +14,7 @@ the same version in BIOS and UEFI. Four add-on modules ported from a1ive's GRUB 
 `ntboot`, `vhd`) provide raw `.iso` / `.img` booting in UEFI mode and Windows WIM / VHD
 booting. See "Updating GRUB" below.
 
-> **Latest release: [v3.2](https://github.com/GlitchLinux/Gdisk/releases/tag/Gdisk-v3.2)** - the whole utility has been updated and optimized, and a new portable **Linux & windows installers** is available.
+> **Latest release: [v3.2.1](https://github.com/GlitchLinux/Gdisk/releases/tag/Gdisk-v3.2.1)** - GRUB 2.14 in BIOS and UEFI, plus fixes for NTFS booting, menu icons and systems with several Gdisk disks. Update sticks with the v3.2.1 installers.
 
 ---
 
@@ -48,11 +48,11 @@ booting. See "Updating GRUB" below.
 
 There are four ways to install Gdisk onto a target USB drive or disk. The Linux GUI installer is the recommended starting point.
 
-### Method 1 - Linux GUI Installer (gdisk-v3.2-gui-linux)
+### Method 1 - Linux GUI Installer (gdisk-v3.2.1-gui-linux)
 
 | Image | Format | Description |
 |---|---|---|
-| [gdisk-v3.2-gui-linux](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3.2-gui-linux) | Portable Linux Binary | GUI Installer |
+| [gdisk-v3.2.1-gui-linux](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-gui-linux) | Portable Linux Binary | GUI Installer |
 
 ---
 
@@ -63,8 +63,8 @@ There are four ways to install Gdisk onto a target USB drive or disk. The Linux 
 A graphical installer for Linux. It is a single portable binary, so there is nothing to install and no dependencies to set up first. Make it executable and launch it with `sudo`:
 
 ```bash
-chmod +x gdisk-v3.2-gui-linux
-sudo ./gdisk-v3.2-gui-linux
+chmod +x gdisk-v3.2.1-gui-linux
+sudo ./gdisk-v3.2.1-gui-linux
 ```
 
 Root is required because the installer partitions, formats and writes boot code to the target disk. It drives the same **Create**, **Update** and **Repair** operations and the same disk layouts as the CLI installer below.
@@ -73,7 +73,7 @@ Root is required because the installer partitions, formats and writes boot code 
 
 | Image | Format | Description |
 |---|---|---|
-| [gdisk-v3.2-installer.sh](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3.2-installer.sh) | Linux Bash Script | Interactive CLI Installer |
+| [gdisk-v3.2.1-installer.sh](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-installer.sh) | Linux Bash Script | Interactive CLI Installer |
 
 An interactive CLI installer that runs on any Linux system with GRUB2 tools available. Downloads the latest Gdisk files from GitHub and deploys them to the target device. Must be run as root:
 
@@ -333,16 +333,15 @@ Gdisk/
 └── README.md
 ```
 
-## Release Downloads - v3.2
+## Release Downloads - v3.2.1
 
 | File | Use it for | Size |
 |------|-----------|------|
-| [`gdisk-v3.2-gui-linux`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3.2-gui-linux) | **Recommended.** Graphical installer, portable binary | 40.2 MB |
-| [`gdisk-v3.2-cli-linux`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3.2-cli-linux) | Command-line installer, portable binary | 0.1 MB |
-| [`gdisk-v3.2-installer.sh`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3.2-installer.sh) | Command-line installer (bash script) | 44.6 KB |
+| [`gdisk-v3.2.1-gui-linux`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-gui-linux) | **Recommended.** Graphical installer, portable binary | 40.2 MB |
+| [`gdisk-v3.2.1-installer.sh`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-installer.sh) | Command-line installer (bash script) | 68.6 KB |
 | [`gdisk-v3-installer.exe`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3-installer.exe) | Windows portable GUI installer (v3.0, FAT32 only) | 11.4 MB |
-| [`Gdisk-ISO-v3.2.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2.iso) | Full bootable image with complete Gdisk repo | 177.7 MB |
-| [`Gdisk-ISO-v3.2-installer.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-installer.iso) | Minimal Buildroot Linux Gdisk installer | 43.7 MB |
+| [`Gdisk-ISO-v3.2.1.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1.iso) | Full bootable image with complete Gdisk repo | 165.1 MB |
+| [`Gdisk-ISO-v3.2.1-installer.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1-installer.iso) | Minimal Buildroot Linux Gdisk installer | 43.7 MB |
 | [`Gdisk-ISO-v3.2-iPXE.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-iPXE.iso) | iPXE network-boot to full Gdisk ISO | 3.0 MB |
 | [`Gdisk-ISO-v3.2-Installer-iPXE.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-Installer-iPXE.iso) | iPXE network-boot to minimal Buildroot Gdisk installer | 3.0 MB |
 
@@ -350,12 +349,11 @@ Gdisk/
 <summary>Checksums (SHA-256)</summary>
 
 ```
-94eb081b5e9a0b5ec647e5d71ad342d1c2d4930488ed93bbf75c627b091e2da9  gdisk-v3.2-gui-linux
-4bf402e0f991d1f831e0dd2225a4b1af1635b9e7cb21eac3f3a8174508ca1712  gdisk-v3.2-cli-linux
-3959f5f6dfca11c40940d463e9dded2df6009ac844eb2100e6b7285c06ce7cb3  gdisk-v3.2-installer.sh
+e2de2bbd1fe3ae31523b24a15e21739dfc2f046dfd51000e99e1ea2eeaa21bdc  gdisk-v3.2.1-gui-linux
+f9616a3ec0075ec12f13e945779e6170b714423578bd4819d6cbb74be026ea3a  gdisk-v3.2.1-installer.sh
 59f16167b993e3d9f4b43802586cc3984b3e252780c0eabecdc87f0b8d2c93ae  gdisk-v3-installer.exe
-9a8f699083225aa25d6a48779aa2856634622852ad226bf76fe0dd2b8805088f  Gdisk-ISO-v3.2.iso
-c56359f4d4419e9d0c05793b19c5feb2aefc4fde52e62344e9564de5d72e6a87  Gdisk-ISO-v3.2-installer.iso
+3e96c1899dc446017f4f1b54a84ecd97143e4af8be78a0d6a4c84a86a42d5640  Gdisk-ISO-v3.2.1.iso
+2430f2fc2dcac64545219c17c7cb80a98dc7a471c030aad1b9c67df08082a840  Gdisk-ISO-v3.2.1-installer.iso
 0e3d5c71a035746c347293f60f2f1e3a1af2cc74ea8d816884d17ec48a004a19  Gdisk-ISO-v3.2-iPXE.iso
 c6af1e58d3cf3546d1a1843c9b5c632a0b934faa2b80ffb3737e307f53807051  Gdisk-ISO-v3.2-Installer-iPXE.iso
 ```
