@@ -4,13 +4,13 @@
 #                           (portable: Linux + Windows)
 # --------------------------------------------------------------------
 #  Non-interactive build of the Gdisk tree these scripts live in:
-#    - boot/grub/gdisk.cfg is used as grub.cfg
+#    - BIOS and UEFI both start boot/grub/gdisk.cfg
 #    - the tree's own prebuilt boot/grub/efi.img is the UEFI image
 #      (built on the fly if the tree has none)
 #    - label Gdisk-v3.2, output Gdisk-v3.2.iso
 #
 #  Unlike the old version nothing is written into the source tree
-#  or to / : grub.cfg and eltorito.img are grafted into the ISO.
+#  or to / : eltorito.img and syslinux are grafted into the ISO.
 #
 #  Usage:
 #    mkiso-auto-custom.sh                        # auto-detect tree
@@ -36,7 +36,6 @@ msg "Output: ${HL}$(showpath "$ISO_OUTPUT")${NC}"
 
 echo
 validate_src
-pick_grubcfg gdisk
 make_workdir
 
 msg "Building BIOS El Torito boot image..."

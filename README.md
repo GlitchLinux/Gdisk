@@ -321,8 +321,8 @@ The portable runtime (bash, xorriso, mtools, mkfs.vfat from MSYS2) ships as
 `%LOCALAPPDATA%\Gdisk-Mkiso` with Windows' own `tar.exe`. `mkiso-shell.cmd` opens a
 bash prompt with the same toolchain for hand-made xorriso builds.
 
-The tree ships no `grub.cfg`: the builders add `boot/grub/gdisk.cfg` as
-`/boot/grub/grub.cfg` inside the images only.
+Gdisk boots only through `/boot/grub/gdisk.cfg`: `core.img`, `G-bootmgr` and `BOOTX64.EFI`
+all start it, in BIOS and UEFI. No `grub.cfg` is shipped or added to the images.
 
 ## Layout
 
@@ -330,8 +330,7 @@ The tree ships no `grub.cfg`: the builders add `boot/grub/gdisk.cfg` as
 Gdisk/
 ├── boot/
 │   ├── grub/                           GRUB2 core: modules, theme, images, and all menu logic
-│   │   ├── (grub.cfg)                  not shipped - added from gdisk.cfg inside built images
-│   │   ├── gdisk.cfg                   main menu (v3.2)
+│   │   ├── gdisk.cfg                   main menu (v3.2), the only file the boot loaders start
 │   │   ├── gdisk-partitions.cfg        "Browse Partitions" partition list
 │   │   ├── gdisk-browse.cfg            directory browser
 │   │   ├── gdisk-scan.cfg              GdiskChain: list of .gdisk / .vtoy virtual disks

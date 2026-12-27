@@ -7,13 +7,13 @@
 #  through G-bootmgr / syslinux, UEFI through BOOTX64.EFI:
 #
 #    Rufus "ISO mode" (files copied to FAT32, persistence possible):
-#        syslinux.cfg -> lnxboot.img + core.img -> GRUB
+#        syslinux.cfg -> lnxboot.img + core.img -> gdisk.cfg
 #    Raw write (dd, Etcher, Rufus "DD mode"):
-#        hybrid MBR -> /G-bootmgr -> GRUB
+#        hybrid MBR -> /G-bootmgr -> gdisk.cfg
 #
 #  Put into the ISO root (the source tree is only read):
 #    /G-bootmgr      from boot/grub/i386-pc/G-bootmgr
-#    /syslinux.cfg   written below
+#    /syslinux.cfg   from mkiso-common.sh
 #    /ldlinux.sys    from boot/Gdisk-Mkiso/ldlinux-4.07.bin (Syslinux 4.07)
 #
 #  The El Torito record stays: the hybrid MBR and tools like PowerISO
@@ -39,22 +39,14 @@ resolve_src "${1:-}" auto
 if [ "$IS_WIN" -eq 1 ]; then OUT_DIR=""; else OUT_DIR=/tmp; fi
 resolve_out "${2:-}" "Gdisk-v3.2.iso" 0 "$OUT_DIR"
 validate_src
-pick_grubcfg gdisk
 
 PC="$GDISK_SRC/boot/grub/i386-pc"
-LDLINUX="$SCRIPT_DIR/ldlinux-4.07.bin"
-for f in "$PC/G-bootmgr" "$PC/core.img" "$PC/lnxboot.img" "$LDLINUX"; do
+for f in "$PC/G-bootmgr" "$PC/core.img" "$PC/lnxboot.img"; do
     [ -f "$f" ] || die "missing: $(showpath "$f")"
 done
 make_workdir
 
-cat > "$WORK_DIR/syslinux.cfg" <<'EOF'
-default grub2_chainload
-
-label grub2_chainload
-  linux /boot/grub/i386-pc/lnxboot.img
-  initrd /boot/grub/i386-pc/core.img
-EOF
+make_syslinux
 
 EFI_SRC="$GDISK_SRC/boot/grub/efi.img"
 if [ ! -f "$EFI_SRC" ]; then make_efi_img; EFI_SRC="$WORK_DIR/efi.img"; fi
@@ -71,7 +63,6 @@ xorriso -as mkisofs \
     -m .git -m .gitignore -m .gitattributes \
     -x "$GDISK_SRC/boot/grub/i386-pc/eltorito.img" \
     -x "$GDISK_SRC/boot/grub/efi.img" \
-    -x "$GDISK_SRC/boot/grub/grub.cfg" \
     -x "$GDISK_SRC/$RT_REL" \
     -b G-bootmgr -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
     --grub2-mbr "$WORK_DIR/boot_hybrid.img" \
@@ -85,7 +76,6 @@ xorriso -as mkisofs \
     "/syslinux.cfg=$WORK_DIR/syslinux.cfg" \
     "/ldlinux.sys=$LDLINUX" \
     "/boot/grub/efi.img=$EFI_SRC" \
-    "/boot/grub/grub.cfg=$GRUB_CFG_SRC" \
     || die "xorriso failed"
 
 echo

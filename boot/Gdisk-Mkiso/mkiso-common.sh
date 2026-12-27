@@ -130,7 +130,7 @@ mt() {
 is_gdisk_tree() {
     [ -f "$1/boot/grub/i386-pc/core-patched.img" ] &&
     [ -f "$1/EFI/BOOT/BOOTX64.EFI" ] &&
-    { [ -f "$1/boot/grub/grub.cfg" ] || [ -f "$1/boot/grub/gdisk.cfg" ]; }
+    [ -f "$1/boot/grub/gdisk.cfg" ]
 }
 
 # detect_src -> prints a Gdisk tree near this kit, if any
@@ -176,24 +176,9 @@ validate_src() {
     msg "Validating source structure..."
     [ -f "$GDISK_SRC/boot/grub/i386-pc/core-patched.img" ] || die "Source missing: boot/grub/i386-pc/core-patched.img"
     [ -f "$GDISK_SRC/EFI/BOOT/BOOTX64.EFI" ]               || die "Source missing: EFI/BOOT/BOOTX64.EFI"
+    # every loader (core.img, G-bootmgr, BOOTX64.EFI) starts this one
+    [ -f "$GDISK_SRC/boot/grub/gdisk.cfg" ]                || die "Source missing: boot/grub/gdisk.cfg"
     msg "Source structure validated"
-}
-
-# pick_grubcfg <prefer|gdisk>  -> sets GRUB_CFG_SRC
-#   prefer: boot/grub/grub.cfg, fall back to gdisk.cfg
-#   gdisk : always gdisk.cfg (what mkiso-auto-custom / mkiso-hybrid do)
-pick_grubcfg() {
-    local g="$GDISK_SRC/boot/grub/grub.cfg" d="$GDISK_SRC/boot/grub/gdisk.cfg"
-    case "$1" in
-        gdisk)
-            [ -f "$d" ] || die "Source missing: boot/grub/gdisk.cfg"
-            GRUB_CFG_SRC="$d" ;;
-        *)
-            if   [ -f "$g" ]; then GRUB_CFG_SRC="$g"
-            elif [ -f "$d" ]; then GRUB_CFG_SRC="$d"; warn "no boot/grub/grub.cfg - using gdisk.cfg as grub.cfg"
-            else die "Source missing: boot/grub/grub.cfg (and no gdisk.cfg)"
-            fi ;;
-    esac
 }
 
 # default_outdir -> sensible folder outside the source tree
@@ -276,10 +261,25 @@ make_efi_img() {
     msg "UEFI boot image: 4MB FAT12 with BOOTX64.EFI"
 }
 
+# Rufus "ISO mode" on BIOS: with syslinux in the ISO Rufus starts our core.img
+# (-> gdisk.cfg), without it Rufus installs its own GRUB that wants a grub.cfg
+make_syslinux() {
+    LDLINUX="$SCRIPT_DIR/ldlinux-4.07.bin"
+    [ -f "$LDLINUX" ] || die "missing: $(showpath "$LDLINUX")"
+    cat > "$WORK_DIR/syslinux.cfg" <<'EOT'
+default grub2_chainload
+
+label grub2_chainload
+  linux /boot/grub/i386-pc/lnxboot.img
+  initrd /boot/grub/i386-pc/core.img
+EOT
+}
+
 # build_iso9660 <iso-level-args> <efi.img source path>
-#   Grafts: source tree at /, then eltorito.img, efi.img, grub.cfg on top.
+#   Grafts: source tree at /, then eltorito.img, efi.img, syslinux on top.
 build_iso9660() {
     local levelargs="$1" efisrc="$2"
+    make_syslinux
     grub_img boot_hybrid "$WORK_DIR/boot_hybrid.img"
     [ "$(stat -c%s "$WORK_DIR/boot_hybrid.img")" -eq 512 ] || die "boot_hybrid.img payload corrupt"
 
@@ -298,7 +298,8 @@ build_iso9660() {
         -m .git -m .gitignore -m .gitattributes \
         -x "$GDISK_SRC/boot/grub/i386-pc/eltorito.img" \
         -x "$GDISK_SRC/boot/grub/efi.img" \
-        -x "$GDISK_SRC/boot/grub/grub.cfg" \
+        -x "$GDISK_SRC/syslinux.cfg" \
+        -x "$GDISK_SRC/ldlinux.sys" \
         -x "$GDISK_SRC/$RT_REL" \
         \
         -b boot/grub/i386-pc/eltorito.img \
@@ -322,7 +323,8 @@ build_iso9660() {
         "/=$GDISK_SRC" \
         "/boot/grub/i386-pc/eltorito.img=$WORK_DIR/eltorito.img" \
         "/boot/grub/efi.img=$efisrc" \
-        "/boot/grub/grub.cfg=$GRUB_CFG_SRC" \
+        "/syslinux.cfg=$WORK_DIR/syslinux.cfg" \
+        "/ldlinux.sys=$LDLINUX" \
         || die "xorriso failed"
 }
 

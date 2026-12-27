@@ -21,7 +21,7 @@
 #  NOTE: no El Torito - optical media (CD/DVD burning) is not supported.
 #
 #  Portable changes: MBR partition entry written directly (no sfdisk),
-#  gdisk.cfg -> grub.cfg is done inside the image (source untouched),
+#  source untouched, both boot modes start /boot/grub/gdisk.cfg,
 #  no root needed, work dir next to the output.
 #
 #  Usage:
@@ -77,7 +77,7 @@ resolve_src "${2:-}" auto
 msg "Source: ${HL}$(showpath "$GDISK_SRC")${NC}"
 [ -f "$GDISK_SRC/EFI/BOOT/BOOTX64.EFI" ] || die "Source missing: EFI/BOOT/BOOTX64.EFI"
 [ -d "$GDISK_SRC/boot/grub/i386-pc" ]    || die "Source missing: boot/grub/i386-pc"
-pick_grubcfg gdisk
+[ -f "$GDISK_SRC/boot/grub/gdisk.cfg" ]  || die "Source missing: boot/grub/gdisk.cfg"
 
 resolve_out "${1:-}" "Gdisk-v3.2-hybrid.iso" 0
 msg "Output: ${HL}$(showpath "$ISO_OUTPUT")${NC}"
@@ -111,7 +111,7 @@ KIT_BIN_REL=""
 DATA_BYTES=$(cd "$GDISK_SRC" && find . -path ./.git -prune -o -path "./${KIT_BIN_REL:-.git}" -prune \
              -o \( -type f -printf 'f %s\n' -o -type d -printf 'd 0\n' \) \
              | awk '{ if ($1=="f") s+=int(($2+4095)/4096)*4096; else s+=4096 } END { printf "%d", s }')
-DATA_BYTES=$(( DATA_BYTES + $(stat -c%s "$GRUB_CFG_SRC") + $(stat -c%s "$BUILD_DIR/G-bootmgr") ))
+DATA_BYTES=$(( DATA_BYTES + $(stat -c%s "$BUILD_DIR/G-bootmgr") ))
 PART_MB=$(( DATA_BYTES * 105 / 100 / 1048576 + 1 + EXTRA_MB ))
 [ "$PART_MB" -lt 64 ] && PART_MB=64           # FAT32 needs >= 65525 clusters
 PART_SECT=$(( PART_MB * 2048 ))
@@ -155,9 +155,8 @@ fat_copy() {
     fi
 }
 fat_copy "$GDISK_SRC" "::" "$KIT_BIN_REL"
-mt mcopy -o -Q -i "$PI" "$(nativepath "$GRUB_CFG_SRC")" ::/boot/grub/grub.cfg || die "mcopy grub.cfg failed"
 mt mcopy -o -Q -i "$PI" "$(nativepath "$BUILD_DIR/G-bootmgr")" ::/G-bootmgr || die "mcopy G-bootmgr failed"
-msg "FAT32 populated (gdisk.cfg -> /boot/grub/grub.cfg)"
+msg "FAT32 populated"
 
 # ====================================================================
 #  Step 5: Assemble disk image: MBR + G-bootmgr core in gap + FAT32
@@ -179,7 +178,7 @@ dd if="$BUILD_DIR/core.img" of="$OUT_TMP" bs=512 seek=1 conv=notrunc status=none
 put_le 2 8 $((512 + 0x1f4)) "$OUT_TMP"
 put_le $((CORE_SECT - 1)) 2 $((512 + 0x1fc)) "$OUT_TMP"
 put_le $((0x820)) 2 $((512 + 0x1fe)) "$OUT_TMP"
-msg "BIOS: MBR -> LBA1 G-bootmgr core ($CORE_SECT sectors) -> /boot/grub/grub.cfg"
+msg "BIOS: MBR -> LBA1 G-bootmgr core ($CORE_SECT sectors) -> /boot/grub/gdisk.cfg"
 
 # ====================================================================
 #  Step 6: Optional fixed-VHD footer (Windows native mount as .vhd)
@@ -228,7 +227,7 @@ info "Size   : ${HL}$(du -h "$ISO_OUTPUT" | cut -f1)${NC}  (FAT32 partition ${PA
 info "Source : ${HL}$(showpath "$GDISK_SRC")${NC}"
 echo
 info "Boot methods:"
-info "  BIOS : MBR -> G-bootmgr (GRUB2 core in MBR gap) -> /boot/grub/grub.cfg"
+info "  BIOS : MBR -> G-bootmgr (GRUB2 core in MBR gap) -> /boot/grub/gdisk.cfg"
 info "  UEFI : /EFI/BOOT/BOOTX64.EFI on the same FAT32 partition"
 echo
 info "Write to USB/SD/disk (creates ONE readable FAT32 partition):"

@@ -69,7 +69,6 @@ msg "Source ready"
 
 GDISK_SRC="$(readlink -f "$REPO_CACHE")"
 validate_src
-pick_grubcfg prefer
 
 # ====================================================================
 #  Step 2: Output path (default: current directory, like the original)
