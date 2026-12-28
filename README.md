@@ -357,6 +357,7 @@ Gdisk/
 │   │   ├── i386-pc/                    BIOS modules + patched core-patched.img / boot.img
 │   │   ├── x86_64-efi/                 UEFI modules
 │   │   ├── grub-src/                   packed GRUB build files (used by gdisk-grub-update.sh)
+│   │   ├── img-2-boot/                 img2efi and img2lkrn: turn a bootable .img into a .efi (UEFI) or .lkrn (BIOS)
 │   │   ├── ntloader/                   ntloader v3.0.7 + initrd.cpio (NT6+ VHD/VHDX/WIM)
 │   │   ├── mkiso-bin/                  Windows runtime for the ISO builders (bin.tar.xz)
 │   │   ├── agFM/  theme/  images/  fonts/  locale/  wimboot/  vdiskchain/   supporting assets

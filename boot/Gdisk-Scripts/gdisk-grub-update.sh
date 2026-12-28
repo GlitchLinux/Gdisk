@@ -24,7 +24,7 @@ URL=${GRUB_URL:-https://git.savannah.gnu.org/git/grub.git}
 WORK=${WORK:-/var/tmp/gdisk-grub-build}
 TREE=$(readlink -f "$(dirname "$(readlink -f "$0")")/../..")
 G=$TREE/boot/grub
-PKGS="git gcc gcc-multilib make autoconf automake autopoint autoconf-archive gettext bison flex gawk python3 pkg-config patch xz-utils texinfo help2man libfreetype-dev mtools parted"
+PKGS="git gcc gcc-multilib make autoconf automake autopoint autoconf-archive gettext bison flex gawk python3 pkg-config patch xz-utils texinfo help2man libfreetype-dev mtools dosfstools parted"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 usage() { sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'; }
