@@ -65,6 +65,7 @@ ENC_TMP=$(mktemp "${TMPDIR:-/tmp}/bashenc.XXXXXXXXXX")
 trap 'rm -f -- "$ENC_TMP"' EXIT
 (umask 077; printf '%s\n' "${ENC_SRC#*$'\n'}" > "$ENC_TMP")
 bash -- "$ENC_TMP" "${ENC_ARGS[@]}"
+bash grub4dos-gen-menu.sh
 ENC_RC=$?
 
 if (( ENC_SAVE )); then
