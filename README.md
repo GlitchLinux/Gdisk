@@ -384,7 +384,7 @@ Gdisk/
 | [`gdisk-v3.2.1-installer.sh`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2.1-installer.sh) | Command-line installer (bash script) | 68.6 KB |
 | [`gdisk-v3-installer.exe`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/gdisk-v3-installer.exe) | Windows portable GUI installer (v3.0, FAT32 only) | 11.4 MB |
 | [`gdisk-v3.2_3.2.1-0.2_amd64.deb`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/gdisk-v3.2_3.2.1-0.2_amd64.deb) | Debian/Ubuntu package: adds Gdisk to an installed system's GRUB, no USB needed. Includes the installers | 40.3 MB |
-| [`Gdisk-ISO-v3.2.1.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1.iso) | Full bootable image with complete Gdisk repo | 165.1 MB |
+| [`Gdisk-ISO-v3.2.1.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1.iso) | Full bootable image with complete Gdisk repo | 158.6 MB |
 | [`Gdisk-ISO-v3.2.1-installer.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2.1/Gdisk-ISO-v3.2.1-installer.iso) | Minimal Buildroot Linux Gdisk installer | 43.7 MB |
 | [`Gdisk-ISO-v3.2-iPXE.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-iPXE.iso) | iPXE network-boot to full Gdisk ISO | 3.0 MB |
 | [`Gdisk-ISO-v3.2-Installer-iPXE.iso`](https://github.com/GlitchLinux/Gdisk/releases/download/Gdisk-v3.2/Gdisk-ISO-v3.2-Installer-iPXE.iso) | iPXE network-boot to minimal Buildroot Gdisk installer | 3.0 MB |
@@ -397,7 +397,7 @@ e2de2bbd1fe3ae31523b24a15e21739dfc2f046dfd51000e99e1ea2eeaa21bdc  gdisk-v3.2.1-g
 f9616a3ec0075ec12f13e945779e6170b714423578bd4819d6cbb74be026ea3a  gdisk-v3.2.1-installer.sh
 59f16167b993e3d9f4b43802586cc3984b3e252780c0eabecdc87f0b8d2c93ae  gdisk-v3-installer.exe
 4f44cfde7abbf6b7af5b58708f0b1227925aca66b38f21e16f9d9fc8985034b3  gdisk-v3.2_3.2.1-0.2_amd64.deb
-3e96c1899dc446017f4f1b54a84ecd97143e4af8be78a0d6a4c84a86a42d5640  Gdisk-ISO-v3.2.1.iso
+a9f380dd3de86016ea1208b3abe3dcb6de433efb952a0c285263339b958ce24b  Gdisk-ISO-v3.2.1.iso
 2430f2fc2dcac64545219c17c7cb80a98dc7a471c030aad1b9c67df08082a840  Gdisk-ISO-v3.2.1-installer.iso
 0e3d5c71a035746c347293f60f2f1e3a1af2cc74ea8d816884d17ec48a004a19  Gdisk-ISO-v3.2-iPXE.iso
 c6af1e58d3cf3546d1a1843c9b5c632a0b934faa2b80ffb3737e307f53807051  Gdisk-ISO-v3.2-Installer-iPXE.iso
