@@ -1,4 +1,4 @@
-## Gdisk -  Grub2  Device  Image  System  Kit
+## Gdisk -  Grub2  Disk  Image  System  Kit
 
 <img width="1280" height="505" alt="GDISK-ANIMATION-2" src="https://raw.githubusercontent.com/GlitchLinux/Gdisk/assets/GDISK-ANIMATION-2.gif" />
 
